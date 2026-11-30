@@ -31,7 +31,9 @@ vi.mock('../../../src/components/VeloIcon', () => ({
 vi.mock('../../../src/hooks/useAutoSync');
 
 type BannerCode = {
-  activityId: number;
+  // Fase 5 (plano 64-bit): espelha `UnrecognizedCode.activityId` — o
+  // produtor pode gravar o number legado ou a string canônica.
+  activityId: number | string;
   gearName: string;
   startDate: string;
   word: string;
@@ -174,6 +176,30 @@ describe('Stats D14 — banner de código não reconhecido', () => {
     expect(bikeName!.textContent).toBe('Bike A');
 
     findCloseButton(container);
+
+    act(() => {
+      root.unmount();
+    });
+  });
+
+  it('links the exact string activityId above 2^53 (Fase 5)', async () => {
+    // Plano 64-bit, Fase 5: o href monta por template — a string canônica
+    // sai idêntica (nunca passa por Number/arredondamento no client).
+    mockDashboard(
+      makeDashboard({
+        unrecognizedCodes: [{ ...CODE, activityId: '9007199254740993' }],
+      }),
+    );
+
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    await renderStats(container, root);
+
+    const link = container.querySelector(
+      'a[href="https://www.strava.com/activities/9007199254740993"]',
+    );
+    expect(link).not.toBeNull();
+    expect(link!.textContent).toBe('05/11/2026');
 
     act(() => {
       root.unmount();

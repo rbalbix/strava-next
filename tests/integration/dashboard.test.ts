@@ -201,7 +201,8 @@ it('returns 401 when athlete cookie is missing', async () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({
-      athlete,
+      // Fase 5: id canônico da sessão (string) — não o number do REST.
+      athlete: { ...athlete, id: '123' },
       athleteStats,
       hasGear: true,
       hasActivities: true,
@@ -246,6 +247,46 @@ it('returns 401 when athlete cookie is missing', async () => {
     ]);
     mocks.mockGetEquipmentThresholds.mockResolvedValueOnce({});
   }
+
+  it('serves the canonical session id as string, never the rounded REST number (Fase 5)', async () => {
+    // Plano 64-bit, Fase 5: o id do payload vem da SESSÃO — string exata
+    // desde a F2/F3. O `athlete.id` do REST é number e, acima de 2^53,
+    // chega arredondado do JSON.parse; o client nunca deve receber o
+    // number (round-trip do sessionStorage preserva a string).
+    mocks.mockRedisGet.mockResolvedValue('9007199254740993');
+    mocks.mockGetAthleteAccessToken.mockResolvedValueOnce({
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      expiresAt: 9999999999,
+    });
+    mocks.mockGetAthlete.mockResolvedValueOnce({
+      id: 9007199254740992, // arredondado — o number que NÃO pode sair
+      firstname: 'Athlete',
+      lastname: 'Name',
+      profile: 'https://example.com/avatar.jpg',
+      city: 'São Paulo',
+    });
+    mocks.mockGetAthleteStats.mockResolvedValueOnce({
+      all_ride_totals: { count: 10 },
+    });
+    mocks.mockVerifyIfHasAnyGears.mockReturnValueOnce(true);
+    mocks.mockVerifyIfHasAnyActivities.mockResolvedValueOnce(true);
+    mocks.mockUpdateStatistics.mockResolvedValueOnce([
+      { id: 'bike-1', count: 1 },
+    ]);
+    mocks.mockGetEquipmentThresholds.mockResolvedValueOnce({});
+
+    const req = createMockRequest({
+      method: 'GET',
+      cookies: { [SESSION_COOKIE]: 'token-opaco' },
+    });
+    const res = createMockResponse();
+
+    await dashboardHandler(req, res);
+
+    expect(res.statusCode).toBe(200);
+    expect((res.body as any).athlete.id).toBe('9007199254740993');
+  });
 
   it('returns unrecognizedCodes when the report has cases', async () => {
     mockFullDashboard();
@@ -337,7 +378,8 @@ it('returns 401 when athlete cookie is missing', async () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({
-      athlete,
+      // Fase 5: id canônico da sessão (string) — não o number do REST.
+      athlete: { ...athlete, id: '123' },
       athleteStats,
       hasGear: true,
       hasActivities: true,
@@ -378,7 +420,8 @@ it('returns 401 when athlete cookie is missing', async () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({
-      athlete,
+      // Fase 5: id canônico da sessão (string) — não o number do REST.
+      athlete: { ...athlete, id: '123' },
       athleteStats,
       hasGear: false,
       hasActivities: false,
@@ -456,7 +499,8 @@ it('returns 401 when athlete cookie is missing', async () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({
-      athlete,
+      // Fase 5: id canônico da sessão (string) — não o number do REST.
+      athlete: { ...athlete, id: '123' },
       athleteStats,
       hasGear: true,
       hasActivities: true,

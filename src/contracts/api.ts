@@ -109,10 +109,15 @@ type UnrecognizedCode = {
 // Apenas os campos que a UI consome (header, avatar e nome): o restante do
 // DetailedAthlete — peso, email, clubes, bikes, shoes… — atravessava o
 // payload de /api/app/dashboard sem leitura nenhuma (P2/A1).
-type DashboardAthlete = Pick<
-  DetailedAthlete,
-  'id' | 'profile' | 'firstname' | 'lastname' | 'city'
->;
+type DashboardAthlete = Omit<
+  Pick<DetailedAthlete, 'id' | 'profile' | 'firstname' | 'lastname' | 'city'>,
+  'id'
+> & {
+  // Fase 5 (plano 64-bit): o id sai da sessão como string canônica exata.
+  // `DetailedAthlete.id` (number do JSON) estaria arredondado > 2^53 — o
+  // produtor grava `athleteId` da sessão, nunca o number do REST.
+  id: StravaIdInput;
+};
 
 type DashboardResponse = {
   athlete: DashboardAthlete;

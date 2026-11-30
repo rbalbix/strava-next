@@ -165,8 +165,23 @@ o campo existe em produção.
         (4 testes novos) — 587 testes, `yarn validate` exit=0.
 
 ### Fase 5 — Frontend
-- [ ] `src/components/Stats.tsx` (:378 link do banner, :114/:179 sessionStorage) — ids como string.
-- [ ] Gate: nenhum `Number(` de id no client (grep).
+- [x] `src/components/Stats.tsx` (link do banner, sessionStorage leitura/escrita) — ids
+      como string: **nenhuma mudança de código foi necessária no Stats.tsx** — o JSON
+      round-trip preserva a string, o href monta por template e os consumidores só
+      fazem truthiness. O produtor do payload mudou:
+      - `src/pages/api/dashboard.ts`: `athlete.id` → `athleteId` da sessão (string
+        canônica exata desde a F2/F3 — o `athlete.id` do REST é number e, acima de
+        2^53, vem arredondado do JSON.parse). `/api/app/dashboard` é re-export.
+      - `src/contracts/api.ts`: `DashboardAthlete.id` → `StravaIdInput`.
+- [x] Gate: nenhum `Number(` de id no client (grep). Auditoria: `scrollY` (modal),
+      `cacheTime` (timestamp), input de threshold (valor km/h), status HTTP
+      (`apiClient`) e o refine de `RemoteStorageKeySchema` (só booleano — o valor
+      não propaga); zero conversões de id Strava no client.
+- **Aceite**: rota do dashboard com sessão `9007199254740993` × REST
+      `id: 9007199254740992` responde `athlete.id: '9007199254740993'` (exato, nunca o
+      arredondado); banner linka `activities/9007199254740993` com a string —
+      589 testes, `yarn validate` exit=0. Cache antigo no sessionStorage (number)
+      segue válido: sem migração (só truthiness).
 
 ### Fase 6 — dashboard.ts + reconciliação do incidente
 - [x] Corrigir `src/pages/api/dashboard.ts` (linha 85 — a linha mudou desde a análise) →
@@ -221,5 +236,10 @@ o campo existe em produção.
       `sameStravaId` nas comparações, `Map`/`Set` de atividade em `String(id)`
       (`mergeActivities`, `mergeForRecompute`, `logMergeDivergence`), leitor do webhook
       exato (`webhookOwnerId` ×3 + widen do rate limit) — aceite "dois formatos sem
-      duplicar" coberto (4 testes novos), 587 testes, `yarn validate` exit=0
-- [ ] F5 … F7 (este plano)
+      duplicar" coberto (4 testes novos), 587 testes, `yarn validate` exit=0 —
+      **PR #88 merged**
+- [x] **F5 (30/11/2026)**: payload do dashboard com `athlete.id` string canônica da
+      sessão (nunca o number arredondado do REST), contrato
+      `DashboardAthlete.id: StravaIdInput`, gate de `Number(` no client auditado
+      (zero ids), link do banner com id string — 589 testes, `yarn validate` exit=0
+- [ ] F6 … F7 (este plano)
