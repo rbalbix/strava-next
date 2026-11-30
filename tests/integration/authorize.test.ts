@@ -79,9 +79,11 @@ describe('/api/authorize integration', () => {
     const res = createMockResponse();
 
     await handler(req, res);
+    // Fase 3: o contrato normaliza para string canônica e o login deriva o
+    // id de `stravaIdOf` — o valor gravado é a forma exata em texto.
     expect(mocks.apiStravaAuthPost).toHaveBeenCalledWith(
       '/',
-      expect.objectContaining({ athleteId: 999, accessToken: 'access' }),
+      expect.objectContaining({ athleteId: '999', accessToken: 'access' }),
     );
     expect(res.redirectedTo).toBe('/');
 
@@ -117,6 +119,40 @@ describe('/api/authorize integration', () => {
         (c) => c.startsWith('strava_oauth_state=') && c.includes('Max-Age=0'),
       ),
     ).toBe(true);
+  });
+
+  it('grava o id exato da sessão quando o REST traz id_str > 2^53 (Fase 3)', async () => {
+    // Aceite da Fase 3 do plano 64-bit: numa resposta REST simulando id
+    // acima de 2^53, o `id` number chega arredondado e o `id_str` traz o
+    // exato — saveTokens e registro da sessão têm de guardar o exato.
+    mocks.apiStravaOauthTokenPost.mockResolvedValueOnce({
+      data: {
+        access_token: 'access',
+        refresh_token: 'refresh',
+        expires_at: 123456,
+        athlete: { id: 9007199254740992, id_str: '9007199254740993' },
+      },
+    });
+    mocks.redisSetex.mockResolvedValueOnce('OK');
+    const req = createMockRequest({
+      method: 'GET',
+      query: { code: 'abc', state: 'good' },
+      headers: { cookie: 'strava_oauth_state=good' },
+    });
+    const res = createMockResponse();
+
+    await handler(req, res);
+
+    expect(mocks.apiStravaAuthPost).toHaveBeenCalledWith(
+      '/',
+      expect.objectContaining({ athleteId: '9007199254740993' }),
+    );
+    expect(mocks.redisSetex).toHaveBeenCalledWith(
+      expect.stringMatching(/^strava:session:[0-9a-f]{64}$/),
+      30 * 24 * 60 * 60,
+      '9007199254740993',
+    );
+    expect(res.redirectedTo).toBe('/');
   });
 
   it('redirects to the landing when downstream fails', async () => {

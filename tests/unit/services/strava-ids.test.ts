@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   sameStravaId,
+  stravaIdOf,
   webhookObjectId,
   webhookOwnerId,
   webhookOwnerIdNumber,
@@ -68,14 +69,33 @@ describe('webhookOwnerIdNumber', () => {
   });
 
   it('rounds >2^53 exactly like the login writer does (JSON number)', () => {
-    // O login grava a chave Redis a partir de `athlete.id` (number vindo do
-    // JSON.parse): ambos os lados aplicam o mesmo arredondamento, então a
-    // leitura encontra a chave — invariante da Fase 1 do plano 64-bit.
+    // OBSOLETO desde a Fase 3: o login passou a gravar `stravaIdOf`
+    // (forma exata quando o REST traz `id_str`), então este helper
+    // arredondado diverge do writer para ids > 2^53 — a assimetria é
+    // resolvida na Fase 4 (leitor → `webhookOwnerId`) e a remoção do
+    // helper fica para a Fase 6. Para ≤ 2^53 os textos são idênticos.
     expect(webhookOwnerIdNumber({ owner_id: '9007199254740993' })).toBe(
       9007199254740992,
     );
     expect(webhookOwnerIdNumber({ owner_id: '9007199254740993' })).toBe(
       Number('9007199254740993'),
     );
+  });
+});
+
+describe('stravaIdOf (Fase 3 — id_str na ingestão)', () => {
+  it('prefere o id_str exato mesmo quando o number está arredondado', () => {
+    expect(
+      stravaIdOf({ id: 9007199254740992, id_str: '9007199254740993' }),
+    ).toBe('9007199254740993');
+  });
+
+  it('cai para String(id) quando a resposta não traz id_str', () => {
+    expect(stravaIdOf({ id: 21045467482 })).toBe('21045467482');
+  });
+
+  it('trata id_str null/vazio como ausente', () => {
+    expect(stravaIdOf({ id: 4242, id_str: null })).toBe('4242');
+    expect(stravaIdOf({ id: 4242, id_str: '' })).toBe('4242');
   });
 });

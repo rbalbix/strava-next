@@ -1,6 +1,30 @@
 import axios from 'axios';
+import type { DetailedActivity, Strava } from 'strava';
+import type { StravaIdInput } from './strava-ids';
 
 export type ActivitySportType = string;
+
+/**
+ * Cast isolado (plano 64-bit): o SDK tipa os ids como `number`, mas os
+ * interpola como texto nas URLs da API — passar a forma string exata
+ * preserva ids acima de 2^53 (o `number` do JSON já chega arredondado).
+ * É o **único** ponto do projeto com este cast.
+ */
+export function stravaApiId(id: StravaIdInput): number {
+  return id as unknown as number;
+}
+
+/**
+ * `GET /activities/:id` com o id exato: recebe a forma canônica string
+ * (`id_str` quando presente — Fase 3 do plano 64-bit) e devolve o detalhe
+ * tipado pelo SDK.
+ */
+export function getActivityByIdExact(
+  strava: Strava,
+  activityId: StravaIdInput,
+): Promise<DetailedActivity> {
+  return strava.activities.getActivityById({ id: stravaApiId(activityId) });
+}
 
 type ActivityTypeLike = {
   type?: unknown;

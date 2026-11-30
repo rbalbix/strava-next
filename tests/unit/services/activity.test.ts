@@ -146,6 +146,49 @@ describe('activity service', () => {
     // expect(strava.activities.getActivityById).toHaveBeenCalledTimes(1);
   });
 
+  it('getActivities fetches details with the exact id_str (64-bit)', async () => {
+    // Fase 3 do plano 64-bit: a resposta da lista traz o id number
+    // arredondado (>2^53) e o `id_str` exato — a URL do detalhe tem de
+    // receber o exato.
+    const { getActivities } = await loadActivityModule();
+    const getActivityById = vi.fn().mockResolvedValue({ private_note: 'x' });
+    const strava = {
+      activities: {
+        getLoggedInAthleteActivities: vi
+          .fn()
+          .mockResolvedValueOnce([
+            {
+              id: 9007199254740992,
+              id_str: '9007199254740993',
+              name: '* service',
+              distance: 1000,
+              moving_time: 100,
+              type: 'Ride',
+              start_date_local: '2026-01-01T00:00:00Z',
+              gear_id: 'g1',
+            },
+          ])
+          .mockResolvedValueOnce([]),
+        getActivityById,
+      },
+    } as any;
+
+    const result = await getActivities(
+      strava,
+      [{ id: 'g1' }] as any,
+      null,
+      null,
+    );
+
+    expect(getActivityById).toHaveBeenCalledWith({
+      id: '9007199254740993',
+    });
+    // O push de armazenamento continua com o number legado até a Fase 4
+    // (virada de `ActivityBase.id` + comparações sameStravaId).
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe(9007199254740992);
+  });
+
   it('getActivities forwards before/after params and aborts when a detail fetch fails', async () => {
     const { getActivities, logger } = await loadActivityModule();
     const strava = {

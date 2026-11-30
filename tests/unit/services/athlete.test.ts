@@ -125,7 +125,10 @@ describe('athlete service', () => {
     const result = await getAthleteStats(strava, { id: 456 } as any);
 
     expect(result).toEqual({ all_ride_totals: { count: 10 } });
-    expect(strava.athletes.getStats).toHaveBeenCalledWith({ id: 456 });
+    // Fase 3 do plano 64-bit: a URL recebe a forma canônica em texto —
+    // `id_str` exato quando presente (o `number` do JSON está arredondado
+    // acima de 2^53). Para ids ≤ 2^53 o texto da URL é o mesmo de antes.
+    expect(strava.athletes.getStats).toHaveBeenCalledWith({ id: '456' });
     expect(mocks.redisSet).toHaveBeenCalledWith(
       'strava:athlete-stats-cache:456',
       { all_ride_totals: { count: 10 } },
