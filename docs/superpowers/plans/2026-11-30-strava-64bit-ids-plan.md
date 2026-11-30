@@ -108,14 +108,36 @@ o campo existe em produção.
 > webhook (Fase 1, ainda number) e os chamadores legados compilando sem mudança de runtime —
 > o aperto para `StravaId` puro acompanha as Fases 3–4, sítio a sítio.
 
-### Fase 3 — Ingestão REST com `id_str`
-- [ ] Augmentação `declare module 'strava'`: `id_str?: string` em `SummaryActivity`,
-      `DetailedActivity`, `MetaAthlete`, `SummaryAthlete`, `DetailedAthlete`.
-- [ ] `stravaIdOf(a) = a.id_str ?? String(a.id)` + `getActivityByIdExact()` (cast isolado).
-- [ ] Ingestão: `src/pages/api/authorize.tsx` (:67,:77 — OAuth → sessão),
-      `src/services/activity.ts` choke point `processActivities` (:180),
-      `src/services/athlete.ts:9` (`getStats` com id exato).
-- **Aceite**: teste com resposta REST simulando id > 2^53 grava o **exato**.
+### Fase 3 — Ingestão REST com `id_str` — **CONCLUÍDA em 30/11/2026**
+- [x] Augmentação `declare module 'strava'` (`src/types/strava.d.ts`): `id_str?: string` em
+      `SummaryActivity`, `DetailedActivity`, `MetaAthlete`, `SummaryAthlete`, `DetailedAthlete`
+      (todas re-exportadas pelo pacote → interfaces augmentáveis).
+- [x] `stravaIdOf(a) = a.id_str ?? String(a.id)` (`strava-ids.ts`) + `stravaApiId()`/
+      `getActivityByIdExact()` em `strava-sdk.ts` — **único cast isolado do projeto**
+      (substitui o cast inline do `fetchStravaActivity`, Fase 1).
+- [x] Ingestão:
+      - `authorize.tsx`: token exchange → `stravaIdOf(athlete)` → saveTokens **e** sessão
+        gravam o id **exato**;
+      - `activity.ts`: detail fetch de `getActivities` recebe o id exato na URL;
+        leitura do cache em `verifyIfHasAnyActivities` com `stravaIdOf` (lockstep com o
+        escritor da sessão);
+      - `athlete.ts getAthleteStats`: cache e `getStats` (URL) com o id canônico.
+- **Aceite**: teste com resposta REST simulando id > 2^53 grava o **exato** ✅ —
+  `tests/integration/authorize.test.ts` (`id: 9007199254740992` + `id_str: '9007199254740993'` →
+  registro da sessão e payload em `saveTokens` com `'9007199254740993'`); +
+  `stravaIdOf` unitário e detail fetch com URL exata (`activity.test.ts`). **583 testes.**
+
+> **Escopo estreitado (e por quê)**: o item "choke point `processActivities`" gravar o id
+> string canônico no `ActivityBase` **ficou para a Fase 4** — escrever string sem antes
+> converter as comparações (`updateActivityInArray` usa `===`, `mergeActivities` usa
+> `Map<number>`) duplicaria atividades contra o dado legado number, que é exatamente o que o
+> teste de aceite da Fase 4 ("dois formatos: sem duplicar") cobre. Aqui a gravação exata é
+> exercida pela **sessão** (acceptance acima).
+>
+> **Assimetria latente documentada**: o webhook ainda deriva identidade com
+> `webhookOwnerIdNumber` (arredondado) enquanto o login grava a forma exata — para ids ≤ 2^53
+> (todos os reais de hoje) o texto da chave é idêntico; a Fase 4 converte o leitor para
+> `webhookOwnerId` e a Fase 6 remove o helper.
 
 ### Fase 4 — Persistência e comparações (D2 = A)
 - [ ] `Map<number>` → `Map<string>`: `src/services/utils.ts` (:86 `mergeActivities`),
@@ -174,4 +196,8 @@ o campo existe em produção.
 - [x] **F2 (30/11/2026)**: tipos `StravaId`/`StravaIdInput`, sessão/auth em string canônica,
       contratos transicionais, `REDIS_KEYS` unificado + teste de equivalência (578 testes,
       `yarn validate` verde)
-- [ ] F3 … F7 (este plano)
+- [x] **F3 (30/11/2026)**: augmentação `id_str` no SDK, `stravaIdOf`, cast isolado
+      `stravaApiId`/`getActivityByIdExact`, ingestão exata (sessão/saveTokens, detail fetch,
+      stats) — 583 testes, `yarn validate` verde; gravação em `ActivityBase` adiada p/ F4
+      (nota na seção da Fase 3)
+- [ ] F4 … F7 (este plano)

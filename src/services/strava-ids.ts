@@ -5,9 +5,9 @@
  * - A **forma string** (`object_id_str`/`owner_id_str` no webhook, `id_str`
  *   no REST) é a canônica: é a única que preserva ids acima de 2^53 — o
  *   `number` do JSON já chega arredondado no `JSON.parse`.
- * - O **number** só entra onde o dado legado ainda é number (chaves
- *   Redis/auth escritas no login) — as duas margens convertem juntas na
- *   Fase 2 do plano.
+ * - O **number** só entra onde o dado legado ainda é number (dado
+ *   persistido antes da virada) — as fronteiras convertem na Fase 2 e, desde
+ *   a Fase 3, o login grava o id exato via `stravaIdOf`.
  * - `sameStravaId` é o único jeito de comparar id com id durante a
  *   transição: misturar `number` e `string` quebra `===` e `Map<number>`
  *   (uma string nunca é `===` ao mesmo id em number).
@@ -67,16 +67,32 @@ export function webhookOwnerId(event: OwnerIdParts): string {
 }
 
 /**
- * Id do atleta como `number` — consumidores da Fase 1 (chaves Redis/auth,
- * tokens, locks) ainda gravam e leem number.
+ * Id do atleta como `number` — o webhook (Fase 1) ainda deriva a identidade
+ * por aqui para as chaves Redis/auth.
  *
- * Se o `owner_id` numérico chegou arredondado (> 2^53), o lado que grava
- * (login via `athlete.id` do JSON) sofre o **mesmo** arredondamento, então a
- * leitura encontra a chave certa; a virada para string exata acontece na
- * Fase 2, quando escritor e leitor convertem juntos.
+ * **Assimetria latente (resolvida na Fase 4)**: desde a Fase 3 o login grava
+ * a forma exata (`stravaIdOf`), então para ids > 2^53 este helper
+ * arredondado não encontra a chave escrita pelo login. Para ids ≤ 2^53 —
+ * todos os ids reais de hoje — os dois textos de chave são idênticos. A
+ * Fase 4 converte o leitor para `webhookOwnerId`; a Fase 6 remove este
+ * helper.
  */
 export function webhookOwnerIdNumber(event: OwnerIdParts): number {
   const raw = event.owner_id;
   if (typeof raw === 'number') return raw;
   return Number(raw);
+}
+
+/**
+ * Id canônico (string) de uma entidade Strava vinda do REST: prefere o
+ * `id_str` exato (Strava desde 13/11/2026) e cai para `String(id)` — que
+ * acima de 2^53 já chega arredondado do `JSON.parse` — quando o campo não
+ * existe na resposta. D3 do plano 64-bit.
+ */
+export function stravaIdOf(entity: {
+  id: StravaIdInput;
+  id_str?: string | null;
+}): StravaId {
+  if (entity.id_str) return entity.id_str;
+  return String(entity.id);
 }

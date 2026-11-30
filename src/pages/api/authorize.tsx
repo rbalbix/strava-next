@@ -11,6 +11,7 @@ import { safeCompare } from '../../server/safe-compare';
 import { createStravaSession } from '../../server/session';
 import { apiStravaAuth, apiStravaOauthToken } from '../../services/api';
 import { getLogger } from '../../services/logger';
+import { stravaIdOf } from '../../services/strava-ids';
 
 export default async function Authorize(
   req: NextApiRequest,
@@ -60,11 +61,16 @@ export default async function Authorize(
 
     const { access_token, refresh_token, expires_at, athlete } = response.data;
 
+    // Fase 3 do plano 64-bit: o token exchange é uma resposta REST — com
+    // `id_str` presente, saveTokens e sessão gravam o id **exato** (acima de
+    // 2^53 o `athlete.id` number chega arredondado do JSON.parse).
+    const athleteId = stravaIdOf(athlete);
+
     // Primeiro tudo o que pode falhar; as cookies só saem quando a sessão
     // está pronta. (Antes iam antes do save, e o catch precisava limpá-las
     // para a landing não abrir um painel que receberia 401.)
     await apiStravaAuth.post('/', {
-      athleteId: athlete.id,
+      athleteId,
       refreshToken: refresh_token,
       accessToken: access_token,
       expiresAt: expires_at,
@@ -74,7 +80,7 @@ export default async function Authorize(
     // D6/PR 2: a sessão é um registro no Redis, e o cookie carrega apenas o
     // token opaco que o aponta (§2.D.8 — o `strava_code`, code de troca de
     // uso único, deixou de servir de "sessão").
-    const sessionToken = await createStravaSession(athlete.id);
+    const sessionToken = await createStravaSession(athleteId);
 
     res.setHeader('Set-Cookie', [
       serializeHttpOnlyCookie(SESSION_COOKIE, sessionToken, {

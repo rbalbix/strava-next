@@ -8,12 +8,13 @@ import {
 } from 'strava';
 import { REDIS_KEYS } from '../config';
 import redis from './redis';
-import type { StravaIdInput } from './strava-ids';
+import { stravaIdOf, type StravaIdInput } from './strava-ids';
 import { saveRemote, updateActivityInArray, mergeActivities } from './utils';
 import { getLogger } from './logger';
 import { activityProcessed, activityFailed } from './metrics';
 import {
   ActivitySportType,
+  getActivityByIdExact,
   getActivitySportType,
   getStravaErrorDetails,
 } from './strava-sdk';
@@ -113,10 +114,13 @@ async function getActivities(
 
         if (shouldFetchDetail) {
           try {
-            const detail: DetailedActivity =
-              await strava.activities.getActivityById({
-                id: activity.id,
-              });
+            // Fase 3 do plano 64-bit: a URL recebe o id exato (`id_str`)
+            // quando a resposta da lista o traz — acima de 2^53 o `id`
+            // number está arredondado no JSON.parse.
+            const detail = await getActivityByIdExact(
+              strava,
+              stravaIdOf(activity),
+            );
             const detailedSportType = getActivitySportType(detail);
             if (detailedSportType) {
               sportType = detailedSportType;
@@ -194,13 +198,12 @@ export async function fetchStravaActivity(
   strava: Strava,
 ): Promise<DetailedActivity> {
   try {
-    const activity: DetailedActivity = await strava.activities.getActivityById({
-      // Cast único do projeto (plano 64-bit, Fase 1): o SDK tipa
-      // `id: number`, mas interpola o valor na URL (`/activities/${id}`) —
-      // a string exata preserva ids acima de 2^53, que o number recebe
-      // arredondado no JSON.parse.
-      id: activityId as unknown as number,
-    });
+    // Fases 1/3 do plano 64-bit: o id vai à URL como texto exato — o cast
+    // isolado mora em `stravaApiId` (strava-sdk.ts), único ponto do projeto.
+    const activity: DetailedActivity = await getActivityByIdExact(
+      strava,
+      activityId,
+    );
 
     if (activity == null) {
       throw new Error(`❌ Erro ao recuperar a atividade ${activityId}`);
@@ -410,8 +413,11 @@ async function verifyIfHasAnyActivities(
     // novo nunca aqueceria o cache e o painel ficaria vazio para sempre.
     if (typeof athlete?.id === 'number') {
       try {
+        // Fase 3: a chave é lida com o id canônico (`id_str` exato) — o
+        // escritor (processActivities) grava a forma vinda da sessão; para
+        // ids ≤ 2^53 o texto da chave é idêntico ao de `athlete.id`.
         const stored = await redis.get<StravaAuthData>(
-          REDIS_KEYS.activities(athlete.id),
+          REDIS_KEYS.activities(stravaIdOf(athlete)),
         );
         if (stored?.activities && stored.activities.length > 0) {
           return true;
