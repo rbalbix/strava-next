@@ -1,7 +1,8 @@
 import { DetailedAthlete, Strava } from 'strava';
 import { REDIS_KEYS } from '../config';
 import { getLogger } from './logger';
-import type { StravaIdInput } from './strava-ids';
+import { stravaIdOf, type StravaIdInput } from './strava-ids';
+import { stravaApiId } from './strava-sdk';
 import redis from './redis';
 
 /**
@@ -68,27 +69,31 @@ async function getAthleteStats(
   strava: Strava,
   athlete: DetailedAthlete,
 ): Promise<AthleteStats> {
+  // Fase 3 do plano 64-bit: cache e URL usam o id canônico — `id_str`
+  // exato quando presente; acima de 2^53 o `id` number do JSON está
+  // arredondado e o stats responderia 404 para o id errado.
+  const athleteId = stravaIdOf(athlete);
   try {
     const cached = await redis.get<AthleteStats>(
-      REDIS_KEYS.athleteStatsCache(athlete.id),
+      REDIS_KEYS.athleteStatsCache(athleteId),
     );
     if (typeof cached === 'object' && cached !== null) return cached;
   } catch (error) {
     getLogger().warn(
-      { err: error, athleteId: athlete.id },
+      { err: error, athleteId },
       'Falha ao ler cache de estatísticas do atleta — seguindo para a API do Strava',
     );
   }
 
-  const stats = await strava.athletes.getStats({ id: athlete.id });
+  const stats = await strava.athletes.getStats({ id: stravaApiId(athleteId) });
 
   try {
-    await redis.set(REDIS_KEYS.athleteStatsCache(athlete.id), stats, {
+    await redis.set(REDIS_KEYS.athleteStatsCache(athleteId), stats, {
       ex: BASELINE_CACHE_TTL_SECONDS,
     });
   } catch (error) {
     getLogger().warn(
-      { err: error, athleteId: athlete.id },
+      { err: error, athleteId },
       'Falha ao gravar cache de estatísticas do atleta',
     );
   }
