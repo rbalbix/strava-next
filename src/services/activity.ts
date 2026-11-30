@@ -189,12 +189,16 @@ async function getActivities(
 }
 
 export async function fetchStravaActivity(
-  activityId: number,
+  activityId: string | number,
   strava: Strava,
 ): Promise<DetailedActivity> {
   try {
     const activity: DetailedActivity = await strava.activities.getActivityById({
-      id: activityId,
+      // Cast único do projeto (plano 64-bit, Fase 1): o SDK tipa
+      // `id: number`, mas interpola o valor na URL (`/activities/${id}`) —
+      // a string exata preserva ids acima de 2^53, que o number recebe
+      // arredondado no JSON.parse.
+      id: activityId as unknown as number,
     });
 
     if (activity == null) {

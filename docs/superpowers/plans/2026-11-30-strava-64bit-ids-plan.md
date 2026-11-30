@@ -1,0 +1,153 @@
+# Plano v2 — Migração Strava 64-bit IDs (`id_str` / `*_id_str`)
+
+- **Data**: 30/11/2026 (v2 — atualizada após o incidente de webhook de 27/11/2026)
+- **Prazo Strava**: 01/06/2027 (ids de Activity/Athlete podem passar a ser 64-bit)
+- **Campo novo**: `id_str` em Activities/Athletes no REST (changelog 13/11/2026, já em produção);
+  `object_id_str`/`owner_id_str` no webhook (em produção desde ~27/11/2026 — **docs e changelog
+  do Strava continuam defasados**, verificado em 28/11/2026).
+- **Gate de qualidade**: `yarn validate` (lint + typecheck + testes + build).
+
+## 1. Contexto do incidente (27/11/2026)
+
+O Strava passou a enviar `object_id_str` e `owner_id_str` nos eventos de webhook.
+O validador usava `z.strict()` e rejeitava os campos desconhecidos com **HTTP 400 antes do
+processamento** — eventos de update/create/delete ficaram perdidos na janela.
+
+- **Hotfix aplicado** (PR #81, commit `750536e`): `object_id_str`/`owner_id_str` aceitos como
+  opcionais em `src/services/webhook-validation.ts`, com teste de regressão
+  (atividade `21045467482`) em `tests/unit/services/webhook-validation.test.ts`.
+- **O que o hotfix NÃO cobre** (escopo deste plano):
+  - `.strict()` continua ativa → próximo campo novo do Strava derruba o webhook de novo;
+  - os campos string são **descartados** — `src/pages/api/webhook.ts` usa só os numéricos
+    (arredondados > 2^53) em replay key, busca na API e comparações;
+  - o REST (`id_str`) nunca é lido; tipos `number` por todo o código.
+
+## 2. Decisões (confirmadas pelo usuário em 30/11/2026)
+
+| # | Decisão | Estado |
+|---|---|---|
+| D1 | Tipo canônico `StravaId = string` | **confirmada** |
+| D2 | Normalização **lazy nas fronteiras** (opção A) + helper `sameStravaId` nas comparações — sem rebuild de cache | **confirmada (A)** |
+| D3 | Identidade canônica = `*_str` do webhook / `id_str` do REST; `String(number)` só como fallback; `String(Number(id))` só como reconciliação de legado | **confirmada** (substitui o alias arredondado da v1) |
+| D5 | Relaxar `.strict()` → `z.looseObject` + log de campos desconhecidos | **confirmada pelo incidente** |
+| D6 | Contratos Zod transicionais aceitando `string \| number` com `.transform(String)` | **confirmada** |
+| — | Corrigir bug latente `updateStatistics(strava, athlete.id)` em `src/pages/api/dashboard.ts:46` (usar o `athleteId` da sessão) | **confirmada — incluída na Fase 6** |
+
+Ponto de decisão v1 (1) — "esperar o Strava confirmar `object_id_str` no webhook" — **resolvido**:
+o campo existe em produção.
+
+## 3. Invariantes (não negociáveis)
+
+1. **Id exato sempre que houver forma string**: URL da API (`/activities/{id}`), comparações e
+   chaves novas usam a forma string; o número só entra onde o dado legado já é number
+   (chaves Redis escritas no login — convertem juntas na Fase 2).
+2. **Nunca misturar tipos em comparação sem helper**: `sameStravaId(a, b)` = `String(a) === String(b)`
+   em todo sítio que compara id com id (`===` e `Map<number>` quebram com mistura).
+3. **Chaves Redis são estáveis**: `${number}` e `${string}` produzem o mesmo template para ids
+   ≤ 2^53 — migrar o tipo da chave não renomeia dado legado (teste de equivalência obrigatório).
+4. **Tolerância a campos novos**: o validador do webhook nunca rejeita por campo desconhecido;
+   campos desconhecidos são logados.
+5. **Arredondamento é sinalizado**: `strava_id_unsafe_total` incrementa quando um id numérico
+   perde precisão ou a forma string falta.
+
+## 4. Fases
+
+### Fase 0 — Dimensionar o incidente e instrumentar
+- [x] Consultar `webhook_validation_failed_total` (Redis: `metrics:counter:webhook_validation_failed_total`)
+      — **168 falhas acumuladas** vs **2.725 eventos processados** (1.695 create / 994 update /
+      36 delete). Isolar a janela exata do incidente requer `vercel logs` (CLI não disponível
+      no ambiente de dev).
+- [x] Adicionar contador `strava_id_unsafe_total` em `src/services/metrics.ts`
+      (labels `reason=webhook_missing_id_str|webhook_number_rounded`, incrementado no webhook).
+- **Aceite**: contador publicado; magnitude do incidente documentada ✅
+
+### Fase 1 — Webhook: id canônico + tolerância *(imediata)* — **CONCLUÍDA em 30/11/2026**
+- [x] `src/services/webhook-validation.ts`:
+  - `.strict()` → `z.looseObject(...)` (Zod 4) + log de campos desconhecidos no parse;
+  - `object_id`/`owner_id` → `z.union([z.number().int().positive(), z.string().regex(/^\d+$/)])`.
+- [x] `src/services/strava-ids.ts` (novo): `sameStravaId`, `webhookObjectId`,
+      `webhookOwnerId`, `webhookOwnerIdNumber` — módulo puro, exercitado de verdade nos
+      testes de integração (o `webhook-validation` é mockado nesses testes).
+- [x] `src/pages/api/webhook.ts`: replay key canônica; `activityId` string exata na busca à
+      API; `athleteId` number nas chaves Redis/token; delete com `sameStravaId`;
+      incremento de `strava_id_unsafe_total`.
+- [x] `src/services/activity.ts`: `fetchStravaActivity(activityId: string | number, ...)`
+      com cast único documentado (`/activities/${id}` interpola texto).
+- [x] `src/services/email.ts`: `WebhookErrorContext.objectId` → `string | number`.
+- [x] Testes: retrocompat só-number, id > 2^53 exato na API, campo desconhecido não derruba,
+      `object_id` string aceito, delete com tipos misturados, métricas de unsafe-id
+      (+17 testes — total 551).
+- **Aceite**: `yarn validate` verde ✅; regressão `21045467482` mantida ✅
+
+### Fase 2 — Contratos e sessão transicionais
+- [ ] `src/contracts/api.ts` (`SaveTokensRequestSchema.athleteId` :25, `RemoteStorageKeySchema`
+      :55-58, `UnrecognizedCode.activityId` :93) → `string | number` + `.transform(String)` (D6).
+- [ ] `src/server/session.ts` (`Number(raw)` :43,:60) → `String(raw)`; `src/server/auth.ts:10`
+      (`athleteId: number` → `StravaId`); `src/services/strava-auth.ts` (:101,:388) e
+      `src/config/index.ts` `REDIS_KEYS` (:27-42) → `StravaId` (template idêntico p/ ≤ 2^53).
+- **Aceite**: typecheck limpo; teste de equivalência de chave Redis
+  (`REDIS_KEYS.activities('123') === REDIS_KEYS.activities(123)`).
+
+### Fase 3 — Ingestão REST com `id_str`
+- [ ] Augmentação `declare module 'strava'`: `id_str?: string` em `SummaryActivity`,
+      `DetailedActivity`, `MetaAthlete`, `SummaryAthlete`, `DetailedAthlete`.
+- [ ] `stravaIdOf(a) = a.id_str ?? String(a.id)` + `getActivityByIdExact()` (cast isolado).
+- [ ] Ingestão: `src/pages/api/authorize.tsx` (:67,:77 — OAuth → sessão),
+      `src/services/activity.ts` choke point `processActivities` (:180),
+      `src/services/athlete.ts:9` (`getStats` com id exato).
+- **Aceite**: teste com resposta REST simulando id > 2^53 grava o **exato**.
+
+### Fase 4 — Persistência e comparações (D2 = A)
+- [ ] `Map<number>` → `Map<string>`: `src/services/utils.ts` (:86 `mergeActivities`),
+      `src/services/statistics.ts` (:249-256 dedupe).
+- [ ] `sameStravaId` em todas as comparações: `utils.ts` (:63,:67 `updateActivityInArray`),
+      `webhook.ts` (delete), `activity.ts` (:84,:130 `getActivityById` interno).
+- [ ] Fronteira de escrita: `processActivity`/`processActivities` gravam `id` canônico string.
+- **Aceite**: integração webhook+storage com id > 2^53 em dois formatos (legado number + novo
+      string): sem duplicar, sem falhar delete.
+
+### Fase 5 — Frontend
+- [ ] `src/components/Stats.tsx` (:378 link do banner, :114/:179 sessionStorage) — ids como string.
+- [ ] Gate: nenhum `Number(` de id no client (grep).
+
+### Fase 6 — dashboard.ts + reconciliação do incidente
+- [x] Corrigir `src/pages/api/dashboard.ts` (linha 85 — a linha mudou desde a análise) →
+      `updateStatistics(strava, athleteId da sessão)` em vez de `athlete.id` da resposta.
+- [ ] Auditoria one-off: atividades deletadas entre ~10/11 e 27/11 podem estar órfãs (o sync
+      full faz UNION em `mergeActivities` e não remove) — GET por id na API → 404 remove.
+
+### Fase 7 — Rollout, monitoramento e limpeza (Abr–Mai/2027)
+- [ ] Janela de observação 2–4 semanas: `strava_id_unsafe_total`, 404 em `getStats`,
+      `webhook_validation_failed_total` zerados.
+- [ ] Remover fallbacks/casts e o `string | number` transitório (D6) após todos os consumidores.
+- [ ] Rechecagem documental: docs do webhook (hoje defasados), SDK `strava` (rfoel),
+      issue #211 do `strava-v3`.
+- **Aceite**: zero ids number nas bordas; métrica zerada por 30 dias.
+
+## 5. Cronograma
+
+| Janela | Fases |
+|---|---|
+| Dez/2026 | F0 (semana 1), F1 (semana 1–2), F2 início |
+| Jan–Fev/2027 | F2–F3 |
+| Mar/2027 | F4–F5 |
+| Abr/2027 | F6 + F7 início, janela de observação |
+| Mai/2027 | limpeza final — folga de 1 mês antes de 01/06/2027 |
+
+## 6. Riscos monitorados
+
+- **Novo campo no webhook** → mitigado pela Fase 1 (`looseObject` + log).
+- **Docs/changelog do Strava nunca atualizados** → Fase 1 aceita os dois formatos de id.
+- **SDK sem `id_str` publicado** → augmentação local removível quando o pacote publicar
+  (vigiar `rfoel/strava` e `node-strava/node-strava-v3` #211).
+- **Eventos perdidos no incidente** → Fase 6 (reconciliação de deletes; updates/títulos são
+  restaurados pelo sync full).
+
+## 7. Status
+
+- [x] v1 (17/11): análise de impacto e fases iniciais
+- [x] Hotfix incidente (27/11, PR #81): validador aceita `object_id_str`/`owner_id_str`
+- [x] **F0 + F1 (30/11/2026)**: `strava_id_unsafe_total`, webhook tolerante (`looseObject`),
+      ids canônicos (`strava-ids.ts`), `fetchStravaActivity` com id exato, delete com
+      `sameStravaId`, fix do `dashboard.ts` — `yarn validate` verde (551 testes)
+- [ ] F2 … F7 (este plano)

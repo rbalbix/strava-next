@@ -82,7 +82,10 @@ const handler: AuthenticatedNextApiHandler = async (
       : null;
 
     const gearStats = needsGearStats
-      ? await updateStatistics(strava, athlete.id)
+      // `athleteId` da sessão, não `athlete.id` da resposta: identidade
+      // canônica (plano 64-bit) — `athlete.id` vem do JSON como number e,
+      // acima de 2^53, já arredondado.
+      ? await updateStatistics(strava, athleteId)
       : [];
 
     const response: DashboardResponse = {

@@ -183,6 +183,19 @@ export const webhookValidationFailed = createCounter(
   'Total number of webhook payload validation failures',
 );
 
+/**
+ * Fase 0 do plano 64-bit (docs/superpowers/plans/2026-11-30-strava-64bit-ids-plan.md):
+ * id Strava observado sem a forma exata — `reason=webhook_missing_id_str`
+ * (payload sem `object_id_str`, processando pelo número possivelmente
+ * arredondado) ou `reason=webhook_number_rounded` (o number do payload não
+ * bate com o `_str` exato). Zerado = todos os ids chegando com exatidão.
+ */
+export const stravaIdUnsafe = createCounter(
+  'strava_id_unsafe_total',
+  'Strava ids processed without an exact string form (missing *_str or rounded number)',
+  ['reason'],
+);
+
 export const emailSent = createCounter(
   'email_sent_total',
   'Total number of emails sent',

@@ -7,19 +7,44 @@ const ObjectTypeSchema = z.enum(['activity', 'athlete']);
 
 const UpdatesSchema = z.record(z.string(), z.unknown()).optional();
 
+// Id Strava em qualquer formato aceito: documentado como `long integer`
+// (number) e, desde 27/11/2026, acompanhado da forma exata `*_str`. Aceitar
+// os dois formatos (inclusive o number virar string no futuro) é o que
+// impede que uma mudança de formato repita o incidente de 400 de 27/11.
+const WebhookIdSchema = z.union([
+  z.number().int().positive(),
+  z.string().regex(/^\d+$/, 'must be a numeric string'),
+]);
+
+// Chaves conhecidas do evento — usadas para logar campos desconhecidos que
+// o Strava venha a adicionar (tolerância D5: nunca rejeitar por campo novo).
+const KNOWN_EVENT_KEYS: ReadonlySet<string> = new Set([
+  'aspect_type',
+  'event_time',
+  'object_id',
+  'object_id_str',
+  'object_type',
+  'owner_id',
+  'owner_id_str',
+  'subscription_id',
+  'updates',
+]);
+
 export const StravaWebhookEventSchema = z
-  .object({
+  // looseObject (D5): campos desconhecidos passam em vez de derrubar o
+  // evento com 400 — o incidente de 27/11/2026 (`object_id_str`/
+  // `owner_id_str` novos no payload) aconteceu exatamente por `.strict()`.
+  .looseObject({
     aspect_type: AspectTypeSchema,
     event_time: z.number().int().positive(),
-    object_id: z.number().int().positive(),
-    object_id_str: z.string().optional(),
+    object_id: WebhookIdSchema,
+    object_id_str: z.string().regex(/^\d+$/).optional(),
     object_type: ObjectTypeSchema,
-    owner_id: z.number().int().positive(),
-    owner_id_str: z.string().optional(),
+    owner_id: WebhookIdSchema,
+    owner_id_str: z.string().regex(/^\d+$/).optional(),
     subscription_id: z.number().int().positive(),
     updates: UpdatesSchema,
   })
-  .strict()
   .refine((event) => {
     // Reject events older than 1 hour
     const eventTimeMs = event.event_time * 1000;
@@ -37,6 +62,19 @@ export function validateWebhookEvent(payload: unknown): { success: true; data: S
   const log = getLogger();
   try {
     const validated = StravaWebhookEventSchema.parse(payload);
+    // Tolerância com visibilidade (D5): campo novo do Strava passa, mas fica
+    // registrado — o log é a pista de que o payload evoluiu.
+    if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+      const unknownKeys = Object.keys(
+        payload as Record<string, unknown>,
+      ).filter((key) => !KNOWN_EVENT_KEYS.has(key));
+      if (unknownKeys.length > 0) {
+        log.warn(
+          { unknownKeys },
+          'Webhook payload contains unknown fields (tolerated)',
+        );
+      }
+    }
     return { success: true, data: validated };
   } catch (e) {
     if (e instanceof z.ZodError) {
