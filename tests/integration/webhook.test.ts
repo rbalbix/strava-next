@@ -587,8 +587,8 @@ describe('/api/webhook integration', () => {
       '4321',
       expect.any(Object),
     );
-    expect(processActivity).toHaveBeenCalledWith(expect.any(Object), 987);
-    expect(updateStatistics).toHaveBeenCalledWith(expect.any(Object), 987, {
+    expect(processActivity).toHaveBeenCalledWith(expect.any(Object), '987');
+    expect(updateStatistics).toHaveBeenCalledWith(expect.any(Object), '987', {
       forceRecompute: true,
     });
   });
@@ -618,10 +618,10 @@ describe('/api/webhook integration', () => {
 
     expect(res.statusCode).toBe(200);
     expect(fetchStravaActivity).toHaveBeenCalledWith('200', expect.any(Object));
-    expect(processActivity).toHaveBeenCalledWith(expect.any(Object), 987);
+    expect(processActivity).toHaveBeenCalledWith(expect.any(Object), '987');
     expect(processActivities).not.toHaveBeenCalled();
     expect(updateStatistics).toHaveBeenCalledTimes(1);
-    expect(updateStatistics).toHaveBeenCalledWith(expect.any(Object), 987, {
+    expect(updateStatistics).toHaveBeenCalledWith(expect.any(Object), '987', {
       forceRecompute: true,
     });
   });
@@ -711,7 +711,7 @@ describe('/api/webhook integration', () => {
       1700000000,
     );
     expect(mergeActivities).toHaveBeenCalledWith(activitiesFromApi, storedActivities);
-    expect(processActivities).toHaveBeenCalledWith(987, mergedActivities);
+    expect(processActivities).toHaveBeenCalledWith('987', mergedActivities);
     expect(updateStatistics).toHaveBeenCalledTimes(1);
   });
 
@@ -740,7 +740,7 @@ describe('/api/webhook integration', () => {
     await webhookHandler(req, res);
 
     expect(res.statusCode).toBe(200);
-    expect(processActivities).toHaveBeenCalledWith(987, [{ id: 111 }, { id: 333 }]);
+    expect(processActivities).toHaveBeenCalledWith('987', [{ id: 111 }, { id: 333 }]);
     expect(updateStatistics).toHaveBeenCalledTimes(1);
   });
 
@@ -837,6 +837,6 @@ describe('/api/webhook integration', () => {
 
     expect(res.statusCode).toBe(200);
     // O `!==` puro não casaria string × number — `sameStravaId` remove.
-    expect(processActivities).toHaveBeenCalledWith(987, [{ id: 111 }]);
+    expect(processActivities).toHaveBeenCalledWith('987', [{ id: 111 }]);
   });
 });

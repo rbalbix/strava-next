@@ -25,6 +25,7 @@ import {
   saveRemote,
   updateActivityInArray,
 } from '../../../src/services/utils';
+import { sameStravaId } from '../../../src/services/strava-ids';
 
 describe('utils service', () => {
   beforeEach(() => {
@@ -82,8 +83,10 @@ describe('utils service', () => {
       existing as any,
     );
     expect(result).toHaveLength(2);
-    expect(result.find((a) => a.id === 1)?.name).toBe('A2');
-    expect(result.find((a) => a.id === 2)?.name).toBe('B');
+    // Fase 4: a entrada nova é escrita como string canônica; a legada em
+    // number segue intacta — `sameStravaId` casa os dois formatos.
+    expect(result.find((a) => sameStravaId(a.id, 1))?.name).toBe('A2');
+    expect(result.find((a) => sameStravaId(a.id, 2))?.name).toBe('B');
   });
 
   it('prepends new activity when id does not exist', () => {
@@ -112,13 +115,13 @@ describe('utils service', () => {
       existing as any,
     );
     expect(result).toHaveLength(2);
-    expect(result[0].id).toBe(2);
+    expect(result[0].id).toBe('2'); // Fase 4: escrita canônica string
   });
 
   it('prepends parsed defaults when incoming activity has missing fields', () => {
     const result = updateActivityInArray({} as any, []);
     expect(result[0]).toMatchObject({
-      id: 0,
+      id: '0', // Fase 4: `stravaIdOf` normaliza a string canônica
       name: '',
       distance: 0,
       moving_time: 0,
@@ -243,4 +246,90 @@ describe('utils service', () => {
     expect(result.error).toBe('Erro desconhecido');
   });
 
+  // ——— Fase 4 do plano 64-bit: formatos mistos no cache ———
+  //
+  // O cache legado guarda `number` e a escrita nova grava `string`. Com
+  // `===`/`Map<number>`, 111 e '111' eram ids diferentes: o update
+  // duplicava em vez de atualizar e o merge virava duas entradas.
+
+  it('updateActivityInArray updates a legacy number id from a string id (no duplicate)', () => {
+    const existing = [
+      {
+        id: 111,
+        name: 'Legada',
+        distance: 1000,
+        moving_time: 100,
+        type: 'Ride',
+        start_date_local: '2026-01-01T00:00:00Z',
+        gear_id: 'g1',
+        private_note: 'antiga',
+      },
+    ] as any[];
+
+    const result = updateActivityInArray(
+      { id: '111', name: 'Nova', private_note: 'nova' },
+      existing as any,
+    );
+
+    expect(result).toHaveLength(1); // `===` puro duplicaria a atividade
+    expect(result[0].name).toBe('Nova');
+    expect(result[0].private_note).toBe('nova');
+  });
+
+  it('updateActivityInArray keeps the exact id_str above 2^53', () => {
+    const stored = '9007199254740993';
+    const existing = [
+      {
+        id: stored,
+        name: 'Legada',
+        distance: 1000,
+        moving_time: 100,
+        type: 'Ride',
+        start_date_local: '2026-01-01T00:00:00Z',
+        gear_id: 'g1',
+        private_note: '',
+      },
+    ] as any[];
+
+    // Resposta REST: number já arredondado no JSON + `id_str` exato (Fase 3).
+    const result = updateActivityInArray(
+      { id: 9007199254740992, id_str: stored, name: 'Nova' },
+      existing as any,
+    );
+
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe(stored); // nunca regrava o arredondado
+    expect(result[0].name).toBe('Nova');
+  });
+
+  it('mergeActivities dedupes number × string of the same id', () => {
+    const existing = [
+      {
+        id: 111,
+        name: 'Legada',
+        distance: 1000,
+        moving_time: 100,
+        type: 'Ride',
+        start_date_local: '2026-01-01T00:00:00Z',
+        gear_id: 'g1',
+        private_note: '',
+      },
+    ] as any[];
+    const incoming = [
+      {
+        id: '111',
+        name: 'Nova',
+        distance: 1500,
+        moving_time: 150,
+        type: 'Ride',
+        start_date_local: '2026-01-02T00:00:00Z',
+        gear_id: 'g1',
+        private_note: '',
+      },
+    ] as any[];
+
+    const merged = mergeActivities(incoming as any, existing as any);
+    expect(merged).toHaveLength(1); // Map<string> deduplica os dois formatos
+    expect(merged[0].name).toBe('Nova'); // start_date_local mais novo vence
+  });
 });

@@ -28,7 +28,7 @@ import {
   sameStravaId,
   webhookObjectId,
   webhookOwnerId,
-  webhookOwnerIdNumber,
+  type StravaIdInput,
 } from '../../services/strava-ids';
 import { mergeActivities } from '../../services/utils';
 import {
@@ -137,7 +137,9 @@ function isAllowedWebhookSource(sourceIp: string): boolean {
 
 async function enforceWebhookRateLimit(
   req: NextApiRequest,
-  athleteId: number,
+  // Fase 4: a chave template-literal é idêntica para `number`/`string` ≤
+  // 2^53; acima disso só a string exata bate com a chave que o login grava.
+  athleteId: StravaIdInput,
 ): Promise<{ ok: true } | { ok: false; retryAfter: number }> {
   const ip = getClientIp(req);
   const window = Math.floor(Date.now() / 60000);
@@ -305,10 +307,10 @@ export default async function handler(
         }
       } catch (_) {}
 
-      // Id canônico do atleta em number: as chaves Redis/auth ainda são
-      // gravadas em number no login (Fase 2 converte escritor e leitor
-      // juntos) — o número do payload bate com a chave escrita.
-      const athleteId = webhookOwnerIdNumber(event);
+      // Id canônico do atleta em string exata (Fase 4): acima de 2^53 o
+      // `owner_id` number vem arredondado e a chave Redis/token — que o
+      // login já grava canônica desde a Fase 2 — não bateria.
+      const athleteId = webhookOwnerId(event);
 
       if (
         WEBHOOK_SUBSCRIPTION_ID !== null &&
@@ -447,11 +449,11 @@ export default async function handler(
 
 async function handleActivityEvent(event: StravaWebhookEvent, log: Logger) {
   // Ids canônicos: `activityId` em string exata (passa à URL da API sem
-  // arredondar) e `athleteId` em number (chaves Redis/token — Fase 2 do
-  // plano converte para string junto com o escritor do login). Fora do
-  // `try` porque o `catch` também os usa no contexto de erro.
+  // arredondar) e `athleteId` em string exata (chaves Redis/token — Fase 4
+  // troca o leitor number; template-literal mantém a chave idêntica ≤ 2^53).
+  // Fora do `try` porque o `catch` também os usa no contexto de erro.
   const activityId = webhookObjectId(event);
-  const athleteId = webhookOwnerIdNumber(event);
+  const athleteId = webhookOwnerId(event);
   const { aspect_type } = event;
   try {
     log.info(
@@ -632,9 +634,9 @@ async function handleActivityEvent(event: StravaWebhookEvent, log: Logger) {
 }
 
 async function handleAthleteEvent(event: StravaWebhookEvent, log: Logger) {
-  // Number canônico: as chaves Redis/auth do atleta ainda são number
-  // (Fase 2 do plano converte para string junto com o escritor do login).
-  const athleteId = webhookOwnerIdNumber(event);
+  // String canônica (Fase 4): chaves Redis/token idênticas por template
+  // literal ≤ 2^53 e exatas acima — o login já grava string desde a Fase 2.
+  const athleteId = webhookOwnerId(event);
   const { aspect_type } = event;
   log.info({ athleteId, aspectType: aspect_type }, 'Evento de atleta recebido');
 

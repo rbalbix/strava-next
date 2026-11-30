@@ -109,29 +109,39 @@ export type UpdateStatisticsOptions = {
 export function mergeForRecompute(
   base: ActivityBase[],
   delta: ActivityBase[],
-  startIds: Set<number>,
+  // Chaves em string (Fase 4): o cache legado guarda `number` e a escrita
+  // nova grava `string` — `Map<number>`/`Set<number>` com id misto perde o
+  // match e duplicaria a mesma atividade em duas entradas.
+  startIds: Set<string>,
   deltaComplete: boolean,
 ): ActivityBase[] {
-  const baseById = new Map(base.map((activity) => [activity.id, activity]));
-  const merged = new Map<number, ActivityBase>();
+  const baseById = new Map(
+    base.map((activity) => [String(activity.id), activity]),
+  );
+  const merged = new Map<string, ActivityBase>();
 
   for (const incoming of delta) {
-    const existing = baseById.get(incoming.id);
+    const incomingKey = String(incoming.id);
+    const existing = baseById.get(incomingKey);
     if (!existing) {
       // Estava no snapshot inicial e sumiu da base → deletada durante a
       // janela — não ressuscitar.
-      if (startIds.has(incoming.id)) continue;
-      merged.set(incoming.id, incoming);
+      if (startIds.has(incomingKey)) continue;
+      merged.set(incomingKey, incoming);
       continue;
     }
     const baseStamp = existing.synced_at ?? 0;
     const incomingStamp = incoming.synced_at ?? 0;
-    merged.set(incoming.id, incomingStamp >= baseStamp ? incoming : existing);
+    merged.set(
+      incomingKey,
+      incomingStamp >= baseStamp ? incoming : existing,
+    );
   }
 
   if (!deltaComplete) {
     for (const existing of base) {
-      if (!merged.has(existing.id)) merged.set(existing.id, existing);
+      const key = String(existing.id);
+      if (!merged.has(key)) merged.set(key, existing);
     }
   }
 
@@ -159,20 +169,30 @@ function logMergeDivergence(
 ): void {
   if (JSON.stringify(base) === JSON.stringify(snapshot)) return; // sem escrita concorrente
 
-  const snapshotIds = new Set(snapshot.map((activity) => activity.id));
-  const baseById = new Map(base.map((activity) => [activity.id, activity]));
-  const deltaById = new Map(delta.map((activity) => [activity.id, activity]));
-  const mergedIds = new Set(merged.map((activity) => activity.id));
+  // Chaves em string (Fase 4): id misto `number`/`string` (cache legado ×
+  // escrita nova) só casa por `String(id)` — senão o radar contaria
+  // duplicado/removido errado em toda janela de migração.
+  const snapshotIds = new Set(
+    snapshot.map((activity) => String(activity.id)),
+  );
+  const baseById = new Map(
+    base.map((activity) => [String(activity.id), activity]),
+  );
+  const deltaById = new Map(
+    delta.map((activity) => [String(activity.id), activity]),
+  );
+  const mergedIds = new Set(merged.map((activity) => String(activity.id)));
 
   let added = 0;
   let keptFromBase = 0;
   let deltaWins = 0;
   for (const winner of merged) {
-    if (!snapshotIds.has(winner.id)) added += 1;
-    const fromBase = baseById.get(winner.id);
+    const winnerKey = String(winner.id);
+    if (!snapshotIds.has(winnerKey)) added += 1;
+    const fromBase = baseById.get(winnerKey);
     if (fromBase && winner === fromBase) {
       keptFromBase += 1; // só na base (ou conflito ganho pela base)
-    } else if (fromBase && deltaById.get(winner.id) === winner) {
+    } else if (fromBase && deltaById.get(winnerKey) === winner) {
       deltaWins += 1; // conflito ganho pelo delta (synced_at mais novo)
     }
   }
@@ -584,8 +604,10 @@ async function computeStatistics(
       // base→fora, mas presente no startIds).
       const snapshotActivities: ActivityBase[] =
         storedActivities.data?.activities ?? [];
-      const startIds = new Set<number>(
-        snapshotActivities.map((activity: ActivityBase) => activity.id),
+      const startIds = new Set<string>(
+        snapshotActivities.map((activity: ActivityBase) =>
+          String(activity.id),
+        ),
       );
 
       // Gravação merge-safe (design 2026-11-18, item 2): dentro do lock de

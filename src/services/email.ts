@@ -47,7 +47,9 @@ export interface WebhookErrorContext {
   message: string;
   error: unknown;
   eventType?: string;
-  athleteId?: number;
+  // Fase 4 do plano 64-bit: o dono do evento também vem como string
+  // canônica (`owner_id_str`) — acima de 2^53 o number está arredondado.
+  athleteId?: string | number;
   // Fase 1 do plano 64-bit: o id do objeto pode vir como string canônica
   // (`object_id_str`) — a forma exata preserva ids acima de 2^53.
   objectId?: string | number;

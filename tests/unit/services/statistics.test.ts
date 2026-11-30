@@ -287,7 +287,7 @@ describe('statistics.mergeForRecompute (item 2 — gravação merge-safe)', () =
     const base = [activity(1, { private_note: 'webhook' }), activity(2)];
     const delta = [activity(3), activity(2, { name: 'novo' })];
 
-    const merged = mergeForRecompute(base, delta, new Set<number>([1, 2]), false);
+    const merged = mergeForRecompute(base, delta, new Set<string>(['1', '2']), false);
 
     expect(merged.map((a) => a.id)).toEqual([3, 2, 1]);
     // base-only (1) preservado: escrita do webhook / dado fora da janela.
@@ -303,18 +303,18 @@ describe('statistics.mergeForRecompute (item 2 — gravação merge-safe)', () =
 
     // delta mais novo que a base → delta vence.
     expect(
-      mergeForRecompute([older], [newer], new Set<number>(), true)[0]
+      mergeForRecompute([older], [newer], new Set<string>(), true)[0]
         .private_note,
     ).toBe('mais nova');
     // base mais nova que o delta (webhook leu DEPOIS do fetch) → base vence:
     // é exatamente o cenário 14:00/14:01/14:02 do design.
     expect(
-      mergeForRecompute([newer], [older], new Set<number>(), true)[0]
+      mergeForRecompute([newer], [older], new Set<string>(), true)[0]
         .private_note,
     ).toBe('mais nova');
     // cópia legada sem carimbo perde para qualquer delta carimbado.
     expect(
-      mergeForRecompute([legacy], [older], new Set<number>(), true)[0]
+      mergeForRecompute([legacy], [older], new Set<string>(), true)[0]
         .private_note,
     ).toBe('mais antiga');
     // sem carimbo dos dois (ou empate) → vence o delta (fonte do rebuild).
@@ -322,7 +322,7 @@ describe('statistics.mergeForRecompute (item 2 — gravação merge-safe)', () =
       mergeForRecompute(
         [legacy],
         [activity(1, { private_note: 'delta' })],
-        new Set<number>(),
+        new Set<string>(),
         true,
       )[0].private_note,
     ).toBe('delta');
@@ -332,7 +332,7 @@ describe('statistics.mergeForRecompute (item 2 — gravação merge-safe)', () =
     const base = [activity(1), activity(2)];
     const delta = [activity(2)];
 
-    const merged = mergeForRecompute(base, delta, new Set<number>([1, 2]), true);
+    const merged = mergeForRecompute(base, delta, new Set<string>(['1', '2']), true);
 
     // Sem isto, a migração legada nunca terminaria (base-only sem
     // sport_type reacenderia o rebuild a cada poll).
@@ -344,7 +344,7 @@ describe('statistics.mergeForRecompute (item 2 — gravação merge-safe)', () =
     // mas sumiu da base (releitura pós-delete).
     const delta = [activity(1), activity(2)];
 
-    const merged = mergeForRecompute([], delta, new Set<number>([1]), false);
+    const merged = mergeForRecompute([], delta, new Set<string>(['1']), false);
 
     expect(merged.map((a) => a.id)).toEqual([2]);
   });
@@ -357,9 +357,27 @@ describe('statistics.mergeForRecompute (item 2 — gravação merge-safe)', () =
       activity(1, { private_note: 'nota antiga', synced_at: 200 }),
     ];
 
-    const merged = mergeForRecompute(base, delta, new Set<number>([1]), false);
+    const merged = mergeForRecompute(base, delta, new Set<string>(['1']), false);
 
     expect(merged).toHaveLength(1);
     expect(merged[0].private_note).toBe('nota nova');
+  });
+
+  it('mixed formats: base number id × delta string id dedupes (Fase 4)', () => {
+    // Cache legado grava `number`; a escrita nova grava `string` — o
+    // MESMO id nos dois formatos tem de virar UMA entrada (Map<string>),
+    // não duas. `Map<number>` perdia o match e duplicava.
+    const base = [activity(1, { private_note: 'base' })];
+    const delta = [{ ...activity(1, { private_note: 'delta' }), id: '1' }];
+
+    const merged = mergeForRecompute(
+      base,
+      delta,
+      new Set<string>(['1']),
+      false,
+    );
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0].private_note).toBe('delta'); // synced_at empatou → delta
   });
 });

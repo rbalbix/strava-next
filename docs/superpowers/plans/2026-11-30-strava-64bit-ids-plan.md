@@ -140,13 +140,29 @@ o campo existe em produção.
 > `webhookOwnerId` e a Fase 6 remove o helper.
 
 ### Fase 4 — Persistência e comparações (D2 = A)
-- [ ] `Map<number>` → `Map<string>`: `src/services/utils.ts` (:86 `mergeActivities`),
-      `src/services/statistics.ts` (:249-256 dedupe).
-- [ ] `sameStravaId` em todas as comparações: `utils.ts` (:63,:67 `updateActivityInArray`),
-      `webhook.ts` (delete), `activity.ts` (:84,:130 `getActivityById` interno).
-- [ ] Fronteira de escrita: `processActivity`/`processActivities` gravam `id` canônico string.
+- [x] `Map<number>` → `Map<string>`: `src/services/utils.ts` (`mergeActivities`),
+      `src/services/statistics.ts` (`mergeForRecompute` + `startIds` +
+      `logMergeDivergence` — o dedupe do refresh :249-256 já era `String` desde a F2).
+- [x] `sameStravaId` em todas as comparações: `utils.ts` (`updateActivityInArray`),
+      `webhook.ts` (delete — desde a F1); `activity.ts` (linhas v1 :84,:130) não tem
+      mais comparação de id — o fetch interno usa o id exato.
+- [x] Fronteira de escrita: `getActivities` push com `stravaIdOf(activity)`;
+      `updateActivityInArray` normaliza a entrada com `stravaIdOf` (cobre o
+      `processActivity` do webhook, `id_str` incluso) e grava a string canônica.
+- [x] Leitor do webhook exato: `webhookOwnerIdNumber` → `webhookOwnerId` nos 3 pontos
+      (`webhook.ts` main/handleActivityEvent/handleAthleteEvent) + widen de
+      `enforceWebhookRateLimit` e `WebhookErrorContext.athleteId` para
+      `StravaIdInput`/`string | number`. `webhookOwnerIdNumber` fica na Fase 6 (F6).
+- [x] Derivados do tipo: `ActivityBase.id: StravaIdInput` (união — cache legado em
+      `number` × escrita nova em `string`), `RawUnresolvedCase.activityId` → união.
 - **Aceite**: integração webhook+storage com id > 2^53 em dois formatos (legado number + novo
       string): sem duplicar, sem falhar delete.
+      - webhook (real): delete com storage misto `[{id: 111}, {id: '9007199254740993'}]` ×
+        evento string → remove o certo e preserva o outro (test existente, re-verificado);
+        update >2^53 busca `fetchStravaActivity` com o id exato.
+      - storage (real): `updateActivityInArray` number × string → 1 entrada; `id_str` >2^53
+        preservado; `mergeActivities` e `mergeForRecompute` deduplicam os dois formatos
+        (4 testes novos) — 587 testes, `yarn validate` exit=0.
 
 ### Fase 5 — Frontend
 - [ ] `src/components/Stats.tsx` (:378 link do banner, :114/:179 sessionStorage) — ids como string.
@@ -200,4 +216,10 @@ o campo existe em produção.
       `stravaApiId`/`getActivityByIdExact`, ingestão exata (sessão/saveTokens, detail fetch,
       stats) — 583 testes, `yarn validate` verde; gravação em `ActivityBase` adiada p/ F4
       (nota na seção da Fase 3)
-- [ ] F4 … F7 (este plano)
+- [x] **F4 (30/11/2026)**: `ActivityBase.id` → `StravaIdInput` + fronteira de escrita
+      canônica (`stravaIdOf` no push do `getActivities` e em `updateActivityInArray`),
+      `sameStravaId` nas comparações, `Map`/`Set` de atividade em `String(id)`
+      (`mergeActivities`, `mergeForRecompute`, `logMergeDivergence`), leitor do webhook
+      exato (`webhookOwnerId` ×3 + widen do rate limit) — aceite "dois formatos sem
+      duplicar" coberto (4 testes novos), 587 testes, `yarn validate` exit=0
+- [ ] F5 … F7 (este plano)
