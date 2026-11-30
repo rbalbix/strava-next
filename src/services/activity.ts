@@ -20,7 +20,14 @@ import {
 } from './strava-sdk';
 
 export type ActivityBase = {
-  id: number;
+  /**
+   * Id canônico do Strava (Fase 4 do plano 64-bit): os escritores gravam
+   * string exata (`stravaIdOf`/`String`), mas o cache legado em Redis ainda
+   * tem `number` — por isso a união. `sameStravaId`/chaves template casam
+   * os dois formatos (≤ 2^53 o number é exato; acima dele o number antigo
+   * pode ter perdido dígito e não volta a casar).
+   */
+  id: StravaIdInput;
   name: string;
   distance: number;
   moving_time: number;
@@ -173,7 +180,9 @@ async function getActivities(
         }
 
         activitiesPreparedToStore.push({
-          id: activity.id,
+          // Id exato da resposta (Fase 4): `id_str` do summary, `String(id)`
+          // como fallback — grava sempre a forma canônica string.
+          id: stravaIdOf(activity),
           name: activity.name,
           distance: activity.distance,
           moving_time: activity.moving_time,

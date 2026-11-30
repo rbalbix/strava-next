@@ -3,6 +3,7 @@ import { apiRemoteStorage } from './api';
 import { GearStats } from './gear';
 import { getLogger } from './logger';
 import { getActivitySportType } from './strava-sdk';
+import { sameStravaId, stravaIdOf } from './strava-ids';
 import { getUnixTime } from 'date-fns';
 
 export interface RemoteStorageResponse {
@@ -56,15 +57,25 @@ async function saveRemote(
 }
 
 function updateActivityInArray(
-  updatedActivity: Partial<ActivityBase>,
+  // `id_str` além do contrato do ActivityBase: quando o chamador tem a
+  // resposta REST em mão (webhook detalhe), é ela que traz o id exato —
+  // `ActivityBase.id` sozinho não tem de onde saber.
+  updatedActivity: Partial<ActivityBase> & { id_str?: string },
   activities: ActivityBase[],
 ): ActivityBase[] {
-  // If activity exists, update it; otherwise prepend new activity
-  const exists = activities.find((a) => a.id === updatedActivity.id);
-  const parsed = safeActivityParse(updatedActivity);
+  // Fase 4 (plano 64-bit): id canônico string exato na fronteira de
+  // escrita + comparação por `sameStravaId`. `===` quebraria com o cache
+  // legado em `number` × escrita nova em `string` (mesmo id, dois formatos
+  // → duplicava em vez de atualizar).
+  const incomingId = stravaIdOf({
+    id: updatedActivity.id ?? 0,
+    id_str: updatedActivity.id_str,
+  });
+  const exists = activities.find((a) => sameStravaId(a.id, incomingId));
+  const parsed = safeActivityParse({ ...updatedActivity, id: incomingId });
   if (exists) {
     return activities.map((activity) =>
-      activity.id === updatedActivity.id
+      sameStravaId(activity.id, incomingId)
         ? { ...activity, ...parsed }
         : activity,
     );
@@ -83,17 +94,21 @@ function mergeActivities(
 ): ActivityBase[] {
   // Timestamp pré-computado por atividade (P4): antes cada comparação do
   // sort construía dois `new Date` — O(n log n) parses contra O(n) aqui.
-  const map = new Map<number, { activity: ActivityBase; start: number }>();
+  // Chave `String(id)` (Fase 4): `Map<number>` ignoraria a mistura de
+  // formatos legado `number` × novo `string` — o mesmo id viraria duas
+  // entradas em vez de deduplicar.
+  const map = new Map<string, { activity: ActivityBase; start: number }>();
 
   const add = (a: ActivityBase) => {
     const start = new Date(a.start_date_local).getTime();
-    const current = map.get(a.id);
+    const key = String(a.id);
+    const current = map.get(key);
     if (!current) {
-      map.set(a.id, { activity: a, start });
+      map.set(key, { activity: a, start });
       return;
     }
     // prefer the one with later start_date_local
-    if (start >= current.start) map.set(a.id, { activity: a, start });
+    if (start >= current.start) map.set(key, { activity: a, start });
   };
 
   // add existing first, then incoming (incoming may override)

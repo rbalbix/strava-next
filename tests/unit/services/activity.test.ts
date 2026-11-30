@@ -138,11 +138,14 @@ describe('activity service', () => {
       null,
       null,
     );
-    const byId = [...result].sort((a, b) => a.id - b.id);
+    const byId = [...result].sort(
+      (a, b) => Number(a.id) - Number(b.id),
+    );
 
     expect(result).toHaveLength(2);
-    expect(byId[0]).toMatchObject({ id: 1, private_note: 'chain' });
-    expect(byId[1]).toMatchObject({ id: 3, private_note: '' });
+    // Fase 4: a escrita do getActivities grava a forma canônica string.
+    expect(byId[0]).toMatchObject({ id: '1', private_note: 'chain' });
+    expect(byId[1]).toMatchObject({ id: '3', private_note: '' });
     // expect(strava.activities.getActivityById).toHaveBeenCalledTimes(1);
   });
 
@@ -183,10 +186,10 @@ describe('activity service', () => {
     expect(getActivityById).toHaveBeenCalledWith({
       id: '9007199254740993',
     });
-    // O push de armazenamento continua com o number legado até a Fase 4
-    // (virada de `ActivityBase.id` + comparações sameStravaId).
+    // Fase 4: o push de armazenamento grava a forma canônica string exata
+    // (`id_str`) — o number arredondado não volta a ser escrito.
     expect(result).toHaveLength(1);
-    expect(result[0].id).toBe(9007199254740992);
+    expect(result[0].id).toBe('9007199254740993');
   });
 
   it('getActivities forwards before/after params and aborts when a detail fetch fails', async () => {
