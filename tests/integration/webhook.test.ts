@@ -96,6 +96,7 @@ async function loadWebhookHandler(options: LoadWebhookOptions = {}) {
 
   const webhookEventsInc = vi.fn();
   const webhookValidationFailedInc = vi.fn();
+  const stravaIdUnsafeInc = vi.fn();
   const fetchStravaActivity = vi.fn().mockResolvedValue(
     options.fetchedActivity ?? { id: 123, name: 'Ride' },
   );
@@ -144,6 +145,7 @@ async function loadWebhookHandler(options: LoadWebhookOptions = {}) {
   vi.doMock('../../src/services/metrics', () => ({
     webhookEvents: { inc: webhookEventsInc },
     webhookValidationFailed: { inc: webhookValidationFailedInc },
+    stravaIdUnsafe: { inc: stravaIdUnsafeInc },
     // strava-client (real) importa o contador de atribuição do quota.
     stravaApiResponses: { inc: vi.fn() },
   }));
@@ -240,6 +242,7 @@ async function loadWebhookHandler(options: LoadWebhookOptions = {}) {
     validateWebhookEvent,
     webhookEventsInc,
     webhookValidationFailedInc,
+    stravaIdUnsafeInc,
     fetchStravaActivity,
     getActivities,
     processActivities,
@@ -580,7 +583,10 @@ describe('/api/webhook integration', () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ received: true });
-    expect(fetchStravaActivity).toHaveBeenCalledWith(4321, expect.any(Object));
+    expect(fetchStravaActivity).toHaveBeenCalledWith(
+      '4321',
+      expect.any(Object),
+    );
     expect(processActivity).toHaveBeenCalledWith(expect.any(Object), 987);
     expect(updateStatistics).toHaveBeenCalledWith(expect.any(Object), 987, {
       forceRecompute: true,
@@ -611,7 +617,7 @@ describe('/api/webhook integration', () => {
     await webhookHandler(req, res);
 
     expect(res.statusCode).toBe(200);
-    expect(fetchStravaActivity).toHaveBeenCalledWith(200, expect.any(Object));
+    expect(fetchStravaActivity).toHaveBeenCalledWith('200', expect.any(Object));
     expect(processActivity).toHaveBeenCalledWith(expect.any(Object), 987);
     expect(processActivities).not.toHaveBeenCalled();
     expect(updateStatistics).toHaveBeenCalledTimes(1);
@@ -736,5 +742,101 @@ describe('/api/webhook integration', () => {
     expect(res.statusCode).toBe(200);
     expect(processActivities).toHaveBeenCalledWith(987, [{ id: 111 }, { id: 333 }]);
     expect(updateStatistics).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes the exact string id to the API when the number is rounded (>2^53)', async () => {
+    const eventTime = Math.floor(Date.now() / 1000);
+    const { webhookHandler, req, res, fetchStravaActivity, stravaIdUnsafeInc } =
+      await loadWebhookHandler({
+        validationResult: {
+          success: true,
+          data: {
+            aspect_type: 'update',
+            event_time: eventTime,
+            // number já arredondado (JSON) × forma exata preservada no _str
+            object_id: 9007199254740992,
+            object_id_str: '9007199254740993',
+            object_type: 'activity',
+            owner_id: 987,
+            owner_id_str: '987',
+            subscription_id: 1,
+          },
+        },
+        storedActivitiesData: {
+          lastUpdated: 1700000000,
+          activities: [{ id: 200 }],
+        },
+      });
+
+    await webhookHandler(req, res);
+
+    expect(res.statusCode).toBe(200);
+    // A URL da API recebe o id EXATO — nunca o number arredondado.
+    expect(fetchStravaActivity).toHaveBeenCalledWith(
+      '9007199254740993',
+      expect.any(Object),
+    );
+    expect(stravaIdUnsafeInc).toHaveBeenCalledWith({
+      reason: 'webhook_number_rounded',
+    });
+  });
+
+  it('counts events processed without the exact string form', async () => {
+    const eventTime = Math.floor(Date.now() / 1000);
+    const { webhookHandler, req, res, stravaIdUnsafeInc } =
+      await loadWebhookHandler({
+        validationResult: {
+          success: true,
+          data: {
+            aspect_type: 'create',
+            event_time: eventTime,
+            object_id: 4321,
+            object_type: 'activity',
+            owner_id: 987,
+            subscription_id: 1,
+          },
+        },
+        storedActivitiesData: {
+          lastUpdated: 1700000000,
+          activities: [{ id: 100 }],
+        },
+      });
+
+    await webhookHandler(req, res);
+
+    expect(res.statusCode).toBe(200);
+    expect(stravaIdUnsafeInc).toHaveBeenCalledWith({
+      reason: 'webhook_missing_id_str',
+    });
+  });
+
+  it('deletes stored activity when event id is string and stored ids are mixed', async () => {
+    const eventTime = Math.floor(Date.now() / 1000);
+    const { webhookHandler, req, res, processActivities } =
+      await loadWebhookHandler({
+        validationResult: {
+          success: true,
+          data: {
+            aspect_type: 'delete',
+            event_time: eventTime,
+            object_id: 9007199254740992,
+            object_id_str: '9007199254740993',
+            object_type: 'activity',
+            owner_id: 987,
+            subscription_id: 1,
+          },
+        },
+        storedActivitiesData: {
+          lastUpdated: 1700000000,
+          // number legado + string nova no mesmo cache (transição D2-A)
+          activities: [{ id: 111 }, { id: '9007199254740993' }],
+        },
+      });
+
+    await webhookHandler(req, res);
+
+    expect(res.statusCode).toBe(200);
+    // O `!==` puro não casaria string × number — `sameStravaId` remove.
+    expect(processActivities).toHaveBeenCalledWith(987, [{ id: 111 }]);
   });
 });

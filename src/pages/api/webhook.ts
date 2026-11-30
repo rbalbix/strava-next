@@ -24,8 +24,18 @@ import {
   validateWebhookEvent,
   type StravaWebhookEvent,
 } from '../../services/webhook-validation';
+import {
+  sameStravaId,
+  webhookObjectId,
+  webhookOwnerId,
+  webhookOwnerIdNumber,
+} from '../../services/strava-ids';
 import { mergeActivities } from '../../services/utils';
-import { webhookEvents, webhookValidationFailed } from '../../services/metrics';
+import {
+  webhookEvents,
+  webhookValidationFailed,
+  stravaIdUnsafe,
+} from '../../services/metrics';
 import redis from '../../services/redis';
 
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
@@ -172,7 +182,10 @@ async function enforceWebhookIpRateLimit(
 }
 
 function getWebhookReplayKey(event: StravaWebhookEvent): string {
-  return `strava:webhook:seen:${event.owner_id}:${event.object_type}:${event.object_id}:${event.aspect_type}:${event.event_time}`;
+  // Ids canônicos em texto: para ids ≤ 2^53 o texto é idêntico ao do number
+  // (nenhuma chave legada muda); acima disso, a forma exata evita colisão de
+  // replay entre dois ids distintos que arredondam para o mesmo number.
+  return `strava:webhook:seen:${webhookOwnerId(event)}:${event.object_type}:${webhookObjectId(event)}:${event.aspect_type}:${event.event_time}`;
 }
 
 async function guardWebhookReplay(event: StravaWebhookEvent): Promise<boolean> {
@@ -281,6 +294,22 @@ export default async function handler(
       const event = (validation as { success: true; data: StravaWebhookEvent })
         .data;
 
+      // Fase 1 do plano 64-bit: sinaliza quando o número do payload chegou
+      // arredondado ou a forma exata não veio. O processamento usa a string
+      // canônica, mas o number continua lossy acima de 2^53.
+      try {
+        if (!event.object_id_str) {
+          stravaIdUnsafe.inc({ reason: 'webhook_missing_id_str' });
+        } else if (String(event.object_id) !== event.object_id_str) {
+          stravaIdUnsafe.inc({ reason: 'webhook_number_rounded' });
+        }
+      } catch (_) {}
+
+      // Id canônico do atleta em number: as chaves Redis/auth ainda são
+      // gravadas em number no login (Fase 2 converte escritor e leitor
+      // juntos) — o número do payload bate com a chave escrita.
+      const athleteId = webhookOwnerIdNumber(event);
+
       if (
         WEBHOOK_SUBSCRIPTION_ID !== null &&
         Number.isFinite(WEBHOOK_SUBSCRIPTION_ID) &&
@@ -296,16 +325,16 @@ export default async function handler(
         return res.status(403).json({ error: 'Invalid subscription' });
       }
 
-      const hasAuth = await redis.exists(REDIS_KEYS.auth(event.owner_id));
+      const hasAuth = await redis.exists(REDIS_KEYS.auth(athleteId));
       if (!hasAuth) {
         if (event.object_type === 'athlete' && event.aspect_type === 'delete') {
           log.info(
-            { athleteId: event.owner_id },
+            { athleteId },
             'Athlete delete webhook for non-existing auth; treating as idempotent',
           );
         } else {
           log.warn(
-            { athleteId: event.owner_id, objectId: event.object_id },
+            { athleteId, objectId: webhookObjectId(event) },
             'Webhook ignored: athlete without stored auth',
           );
           return res.status(403).json({ error: 'Athlete not authorized' });
@@ -313,10 +342,10 @@ export default async function handler(
       }
 
       if (hasAuth) {
-        const allowed = await enforceWebhookRateLimit(req, event.owner_id);
+        const allowed = await enforceWebhookRateLimit(req, athleteId);
         if (!allowed.ok) {
           log.warn(
-            { athleteId: event.owner_id, retryAfter: allowed.retryAfter },
+            { athleteId, retryAfter: allowed.retryAfter },
             'Webhook rate limit exceeded',
           );
           res.setHeader('Retry-After', String(allowed.retryAfter));
@@ -326,7 +355,7 @@ export default async function handler(
         const isNewEvent = await guardWebhookReplay(event);
         if (!isNewEvent) {
           log.info(
-            { athleteId: event.owner_id, objectId: event.object_id },
+            { athleteId, objectId: webhookObjectId(event) },
             'Duplicate webhook ignored',
           );
           return res.status(200).json({ received: true, duplicate: true });
@@ -343,8 +372,8 @@ export default async function handler(
       log.info(
         {
           objectType: event.object_type,
-          objectId: event.object_id,
-          athleteId: event.owner_id,
+          objectId: webhookObjectId(event),
+          athleteId,
           aspectType: event.aspect_type,
         },
         'Webhook validated',
@@ -417,8 +446,14 @@ export default async function handler(
 }
 
 async function handleActivityEvent(event: StravaWebhookEvent, log: Logger) {
+  // Ids canônicos: `activityId` em string exata (passa à URL da API sem
+  // arredondar) e `athleteId` em number (chaves Redis/token — Fase 2 do
+  // plano converte para string junto com o escritor do login). Fora do
+  // `try` porque o `catch` também os usa no contexto de erro.
+  const activityId = webhookObjectId(event);
+  const athleteId = webhookOwnerIdNumber(event);
+  const { aspect_type } = event;
   try {
-    const { object_id: activityId, owner_id: athleteId, aspect_type } = event;
     log.info(
       { athleteId, activityId, aspectType: aspect_type },
       'Processando evento de atividade',
@@ -543,7 +578,9 @@ async function handleActivityEvent(event: StravaWebhookEvent, log: Logger) {
         );
         try {
           await withActivitiesWriteLock(athleteId, (current) =>
-            current.filter((a) => a.id !== activityId),
+            // sameStravaId: o evento traz string e o cache legado pode ter
+            // number — o `!==` puro nunca casaria e o delete viraria no-op.
+            current.filter((a) => !sameStravaId(a.id, activityId)),
           );
         } catch (e) {
           log.error(
@@ -563,9 +600,9 @@ async function handleActivityEvent(event: StravaWebhookEvent, log: Logger) {
         message: 'Erro ao processar evento de atividade',
         error,
         eventType: event.aspect_type,
-        athleteId: event.owner_id,
-        objectId: event.object_id,
-        activityUrl: `https://www.strava.com/activities/${event.object_id}`,
+        athleteId,
+        objectId: activityId,
+        activityUrl: `https://www.strava.com/activities/${activityId}`,
       };
       // await sendEmail({
       //   template: 'webhook-error',
@@ -581,8 +618,8 @@ async function handleActivityEvent(event: StravaWebhookEvent, log: Logger) {
       //   },
       // });
       log.error(
-        { err: new Error(`Erro ao processar atividade ${event.object_id}`) },
-        `Erro ao processar atividade ${event.object_id}`,
+        { err: new Error(`Erro ao processar atividade ${activityId}`) },
+        `Erro ao processar atividade ${activityId}`,
       );
     } catch (emailError) {
       log.error(
@@ -595,7 +632,10 @@ async function handleActivityEvent(event: StravaWebhookEvent, log: Logger) {
 }
 
 async function handleAthleteEvent(event: StravaWebhookEvent, log: Logger) {
-  const { owner_id: athleteId, aspect_type } = event;
+  // Number canônico: as chaves Redis/auth do atleta ainda são number
+  // (Fase 2 do plano converte para string junto com o escritor do login).
+  const athleteId = webhookOwnerIdNumber(event);
+  const { aspect_type } = event;
   log.info({ athleteId, aspectType: aspect_type }, 'Evento de atleta recebido');
 
   switch (aspect_type) {

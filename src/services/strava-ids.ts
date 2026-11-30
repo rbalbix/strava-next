@@ -1,0 +1,66 @@
+/**
+ * Identificadores Strava — normalização nas fronteiras (D1/D2/D3 do plano
+ * 64-bit: docs/superpowers/plans/2026-11-30-strava-64bit-ids-plan.md).
+ *
+ * - A **forma string** (`object_id_str`/`owner_id_str` no webhook, `id_str`
+ *   no REST) é a canônica: é a única que preserva ids acima de 2^53 — o
+ *   `number` do JSON já chega arredondado no `JSON.parse`.
+ * - O **number** só entra onde o dado legado ainda é number (chaves
+ *   Redis/auth escritas no login) — as duas margens convertem juntas na
+ *   Fase 2 do plano.
+ * - `sameStravaId` é o único jeito de comparar id com id durante a
+ *   transição: misturar `number` e `string` quebra `===` e `Map<number>`
+ *   (uma string nunca é `===` ao mesmo id em number).
+ *
+ * Módulo puro e sem dependências de runtime: os testes de integração do
+ * webhook exercitam estas funções de verdade (o `webhook-validation` é
+ * mockado nesses testes, então os helpers moram aqui).
+ */
+import type { StravaWebhookEvent } from './webhook-validation';
+
+type StravaIdLike = string | number | null | undefined;
+
+/**
+ * Compara dois ids Strava em qualquer forma (number legado × string nova).
+ * Ids ausentes só são iguais a eles mesmos.
+ */
+export function sameStravaId(a: StravaIdLike, b: StravaIdLike): boolean {
+  if (a === null || a === undefined || b === null || b === undefined) {
+    return a === b;
+  }
+  return String(a) === String(b);
+}
+
+type ObjectIdParts = Pick<StravaWebhookEvent, 'object_id' | 'object_id_str'>;
+
+/**
+ * Id exato do objeto do evento (string canônica): prefere `object_id_str`,
+ * cai para `String(object_id)`.
+ */
+export function webhookObjectId(event: ObjectIdParts): string {
+  if (event.object_id_str) return event.object_id_str;
+  return String(event.object_id);
+}
+
+type OwnerIdParts = Pick<StravaWebhookEvent, 'owner_id' | 'owner_id_str'>;
+
+/** Id do atleta em texto canônico (logs, chave de replay do webhook). */
+export function webhookOwnerId(event: OwnerIdParts): string {
+  if (event.owner_id_str) return event.owner_id_str;
+  return String(event.owner_id);
+}
+
+/**
+ * Id do atleta como `number` — consumidores da Fase 1 (chaves Redis/auth,
+ * tokens, locks) ainda gravam e leem number.
+ *
+ * Se o `owner_id` numérico chegou arredondado (> 2^53), o lado que grava
+ * (login via `athlete.id` do JSON) sofre o **mesmo** arredondamento, então a
+ * leitura encontra a chave certa; a virada para string exata acontece na
+ * Fase 2, quando escritor e leitor convertem juntos.
+ */
+export function webhookOwnerIdNumber(event: OwnerIdParts): number {
+  const raw = event.owner_id;
+  if (typeof raw === 'number') return raw;
+  return Number(raw);
+}

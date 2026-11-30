@@ -48,6 +48,8 @@ export interface WebhookErrorContext {
   error: unknown;
   eventType?: string;
   athleteId?: number;
-  objectId?: number;
+  // Fase 1 do plano 64-bit: o id do objeto pode vir como string canônica
+  // (`object_id_str`) — a forma exata preserva ids acima de 2^53.
+  objectId?: string | number;
   activityUrl?: string;
 }

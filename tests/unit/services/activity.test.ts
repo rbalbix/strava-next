@@ -232,6 +232,21 @@ describe('activity service', () => {
     expect(result).toEqual({ id: 100 });
   });
 
+  it('fetchStravaActivity passes a string id unchanged (64-bit exact)', async () => {
+    // Fase 1 do plano 64-bit: o id exato vai à URL como texto — o SDK tipa
+    // `id: number`, mas interpola o valor, e o number perderia precisão
+    // acima de 2^53.
+    const { fetchStravaActivity } = await loadActivityModule();
+    const getActivityById = vi.fn().mockResolvedValue({ id: 'x' });
+    const strava = { activities: { getActivityById } } as any;
+
+    await fetchStravaActivity('9007199254740993', strava);
+
+    expect(getActivityById).toHaveBeenCalledWith({
+      id: '9007199254740993',
+    });
+  });
+
   it('fetchStravaActivity maps axios errors', async () => {
     const { fetchStravaActivity } = await loadActivityModule({
       isAxiosError: () => true,

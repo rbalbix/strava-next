@@ -49,6 +49,41 @@ describe('validateWebhookEvent', () => {
     expect(result.success).toBe(true);
   });
 
+  it('tolerates unknown fields instead of rejecting (D5)', () => {
+    // Regressão do incidente de 27/11/2026: com `.strict()`, campos novos
+    // do Strava (object_id_str/owner_id_str) derrubavam o evento com 400
+    // antes do processamento. Campo desconhecido agora passa e é logado.
+    const result = webhookValidation.validateWebhookEvent(
+      makePayload({
+        upload_id: 98765432123456789,
+        some_future_field: 'x',
+      }),
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it('accepts object_id/owner_id as numeric strings (format switch)', () => {
+    const result = webhookValidation.validateWebhookEvent(
+      makePayload({
+        object_id: '4321',
+        owner_id: '987',
+        object_id_str: '4321',
+        owner_id_str: '987',
+      }),
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects non-numeric string ids', () => {
+    const result = webhookValidation.validateWebhookEvent(
+      makePayload({ object_id: 'not-a-number' }),
+    );
+
+    expect(result.success).toBe(false);
+  });
+
   it('rejects payload older than 1 hour', () => {
     const oldTimestamp = Math.floor(Date.now() / 1000) - 2 * 60 * 60;
     const result = webhookValidation.validateWebhookEvent(
@@ -70,15 +105,6 @@ describe('validateWebhookEvent', () => {
 
   it('rejects non-object payload and reports payload type', () => {
     const result = webhookValidation.validateWebhookEvent('invalid-payload');
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects payload with unexpected fields', () => {
-    const payload = {
-      ...makePayload(),
-      unexpected: 'field',
-    };
-    const result = webhookValidation.validateWebhookEvent(payload);
     expect(result.success).toBe(false);
   });
 
