@@ -67,23 +67,6 @@ export function webhookOwnerId(event: OwnerIdParts): string {
 }
 
 /**
- * Id do atleta como `number` — o webhook (Fase 1) ainda deriva a identidade
- * por aqui para as chaves Redis/auth.
- *
- * **Assimetria latente (resolvida na Fase 4)**: desde a Fase 3 o login grava
- * a forma exata (`stravaIdOf`), então para ids > 2^53 este helper
- * arredondado não encontra a chave escrita pelo login. Para ids ≤ 2^53 —
- * todos os ids reais de hoje — os dois textos de chave são idênticos. A
- * Fase 4 converte o leitor para `webhookOwnerId`; a Fase 6 remove este
- * helper.
- */
-export function webhookOwnerIdNumber(event: OwnerIdParts): number {
-  const raw = event.owner_id;
-  if (typeof raw === 'number') return raw;
-  return Number(raw);
-}
-
-/**
  * Id canônico (string) de uma entidade Strava vinda do REST: prefere o
  * `id_str` exato (Strava desde 13/11/2026) e cai para `String(id)` — que
  * acima de 2^53 já chega arredondado do `JSON.parse` — quando o campo não

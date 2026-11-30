@@ -4,7 +4,6 @@ import {
   stravaIdOf,
   webhookObjectId,
   webhookOwnerId,
-  webhookOwnerIdNumber,
 } from '../../../src/services/strava-ids';
 
 describe('sameStravaId', () => {
@@ -56,30 +55,6 @@ describe('webhookOwnerId', () => {
 
   it('falls back to String(owner_id)', () => {
     expect(webhookOwnerId({ owner_id: 987 })).toBe('987');
-  });
-});
-
-describe('webhookOwnerIdNumber', () => {
-  it('returns a number owner_id as-is', () => {
-    expect(webhookOwnerIdNumber({ owner_id: 987 })).toBe(987);
-  });
-
-  it('converts a numeric string owner_id', () => {
-    expect(webhookOwnerIdNumber({ owner_id: '69666780' })).toBe(69666780);
-  });
-
-  it('rounds >2^53 exactly like the login writer does (JSON number)', () => {
-    // OBSOLETO desde a Fase 3: o login passou a gravar `stravaIdOf`
-    // (forma exata quando o REST traz `id_str`), então este helper
-    // arredondado diverge do writer para ids > 2^53 — a assimetria é
-    // resolvida na Fase 4 (leitor → `webhookOwnerId`) e a remoção do
-    // helper fica para a Fase 6. Para ≤ 2^53 os textos são idênticos.
-    expect(webhookOwnerIdNumber({ owner_id: '9007199254740993' })).toBe(
-      9007199254740992,
-    );
-    expect(webhookOwnerIdNumber({ owner_id: '9007199254740993' })).toBe(
-      Number('9007199254740993'),
-    );
   });
 });
 
