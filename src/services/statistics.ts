@@ -12,6 +12,7 @@ import {
 import { getUnixTime } from 'date-fns';
 import { apiRemoteStorage } from './api';
 import redis from './redis';
+import type { StravaIdInput } from './strava-ids';
 import { getAthlete } from './athlete';
 import { Equipment, Equipments } from './equipment';
 import { GearStats, getGears, orderGearsByLastUse } from './gear';
@@ -150,7 +151,7 @@ export function mergeForRecompute(
  */
 function logMergeDivergence(
   log: ReturnType<typeof getLogger>,
-  athleteId: number,
+  athleteId: StravaIdInput,
   snapshot: ActivityBase[],
   base: ActivityBase[],
   delta: ActivityBase[],
@@ -199,7 +200,10 @@ function logMergeDivergence(
 // 300s; segurar a lock muito além disso só atrasaria um delete (que tem
 // espera própria de 10s). O `del` é incondicional no finally quando a lock
 // foi adquirida (precedente: refreshLock).
-const statisticsFlights = new Map<number, Promise<GearStats[]>>();
+// Chave normalizada com `String(athleteId)` (D2-A/Fase 2): o voo é por
+// atleta e `123`/`'123'` produzem o mesmo texto — single-flight continua
+// deduplicando entre chamadas number-legado e string-canônica.
+const statisticsFlights = new Map<string, Promise<GearStats[]>>();
 
 const STATISTICS_LOCK_TTL_SECONDS = 300;
 const STATISTICS_LOCK_POLL_MS = 500;
@@ -220,10 +224,10 @@ type StatisticsSnapshot = {
 
 export async function updateStatistics(
   strava: Strava,
-  athleteId: number,
+  athleteId: StravaIdInput,
   options?: UpdateStatisticsOptions,
 ): Promise<GearStats[]> {
-  const inFlight = statisticsFlights.get(athleteId);
+  const inFlight = statisticsFlights.get(String(athleteId));
   if (inFlight) {
     getLogger().debug(
       {
@@ -241,19 +245,19 @@ export async function updateStatistics(
   }
 
   const flight = runStatisticsFlight(strava, athleteId, options);
-  statisticsFlights.set(athleteId, flight);
+  statisticsFlights.set(String(athleteId), flight);
   try {
     return await flight;
   } finally {
     // Só quem criou o voo limpa o Map — quem chegou depois apenas aguarda
     // o mesmo promise e retorna sem tocar no registro.
-    statisticsFlights.delete(athleteId);
+    statisticsFlights.delete(String(athleteId));
   }
 }
 
 async function runStatisticsFlight(
   strava: Strava,
-  athleteId: number,
+  athleteId: StravaIdInput,
   options?: UpdateStatisticsOptions,
 ): Promise<GearStats[]> {
   const entry = await enterStatisticsFlight(
@@ -291,7 +295,7 @@ async function runStatisticsFlight(
  *   corpo falharia do mesmo jeito nas leituras dele).
  */
 async function enterStatisticsFlight(
-  athleteId: number,
+  athleteId: StravaIdInput,
   requireFresh = false,
 ): Promise<StatisticsFlightEntry> {
   const log = getLogger();
@@ -362,7 +366,7 @@ async function tryAcquireStatisticsLock(
 }
 
 async function readStatisticsSnapshot(
-  athleteId: number,
+  athleteId: StravaIdInput,
 ): Promise<StatisticsSnapshot | null> {
   try {
     const res = await apiRemoteStorage.get(REDIS_KEYS.statistics(athleteId));
@@ -394,7 +398,7 @@ async function readStatisticsSnapshot(
  * que o voo anterior começou).
  */
 async function readFreshStatistics(
-  athleteId: number,
+  athleteId: StravaIdInput,
   sinceMs: number,
 ): Promise<GearStats[] | null> {
   const snapshot = await readStatisticsSnapshot(athleteId);
@@ -406,7 +410,7 @@ async function readFreshStatistics(
 
 async function computeStatistics(
   strava: Strava,
-  athleteId: number,
+  athleteId: StravaIdInput,
   options?: UpdateStatisticsOptions,
 ): Promise<GearStats[]> {
   const log = getLogger();
@@ -644,7 +648,7 @@ async function computeStatistics(
  */
 async function backfillUnrecognizedCodes(
   strava: Strava,
-  athleteId: number,
+  athleteId: StravaIdInput,
   activities: ActivityBase[],
 ): Promise<void> {
   const log = getLogger();
@@ -698,7 +702,7 @@ async function backfillUnrecognizedCodes(
  */
 async function refreshReportedActivities(
   strava: Strava,
-  athleteId: number,
+  athleteId: StravaIdInput,
   activities: ActivityBase[],
 ): Promise<boolean> {
   const log = getLogger();
@@ -727,14 +731,18 @@ async function refreshReportedActivities(
       );
     }
 
-    const storedById = new Map<number, ActivityBase>(
-      activities.map((activity) => [activity.id, activity]),
+    // Chaves em texto (D2-A/Fase 2): `activityId` do relatório é transitório
+    // (`string | number`) e o id armazenado pode ser o number legado —
+    // `String()` dos dois lados casa a mistura sem arredondar (a mesma
+    // equivalência de `sameStravaId`).
+    const storedById = new Map<string, ActivityBase>(
+      activities.map((activity) => [String(activity.id), activity]),
     );
     // Dedupe por atividade (revisão pré-PR, item 1): uma nota com duas
     // palavras reportadas busca uma vez só — sem isto, GET extra ao Strava
     // e um processActivity duplicado contra o snapshot antigo do mapa.
     const reportedActivityIds = new Set(
-      report.codes.map((code) => code.activityId),
+      report.codes.map((code) => String(code.activityId)),
     );
     let changed = false;
 
@@ -781,7 +789,7 @@ async function refreshReportedActivities(
 
 export async function processStatistics(
   strava: Strava,
-  athleteId: number,
+  athleteId: StravaIdInput,
   updatedActivities: ActivityBase[],
   lastReconciledAt?: number,
 ): Promise<GearStats[]> {

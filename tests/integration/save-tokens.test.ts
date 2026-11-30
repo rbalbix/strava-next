@@ -64,7 +64,8 @@ describe('/api/save-tokens integration', () => {
     const res = createMockResponse();
 
     await handler(req, res);
-    expect(mocks.saveStravaAuth).toHaveBeenCalledWith(1, 'r', 'a', 123, { id: 1 });
+    // O contrato normaliza athleteId para string canônica na fronteira (D6/D1).
+    expect(mocks.saveStravaAuth).toHaveBeenCalledWith('1', 'r', 'a', 123, { id: 1 });
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({
       success: true,

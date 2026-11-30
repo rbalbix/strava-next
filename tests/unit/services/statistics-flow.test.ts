@@ -1023,7 +1023,7 @@ describe('statistics flow service', () => {
     const result = await updateStatistics({} as any, 123);
 
     // fetch + apply da atividade reportada
-    expect(fetchStravaActivity).toHaveBeenCalledWith(11, expect.anything());
+    expect(fetchStravaActivity).toHaveBeenCalledWith('11', expect.anything());
     expect(processActivity).toHaveBeenCalledWith(detail, 123);
     // tentativa carimbada ANTES do fetch
     expect(recordRefreshAttempt).toHaveBeenCalledWith(123, report);
@@ -1255,7 +1255,7 @@ describe('statistics flow service', () => {
 
     await updateStatistics({} as any, 123);
 
-    expect(fetchStravaActivity).toHaveBeenCalledWith(11, expect.anything());
+    expect(fetchStravaActivity).toHaveBeenCalledWith('11', expect.anything());
     expect(applied).toHaveBeenCalledWith(detail, 123);
     expect(getAthlete).toHaveBeenCalled(); // recompute forçado
   });
@@ -1323,7 +1323,7 @@ describe('statistics flow service', () => {
     expect(result).toEqual([{ id: 'bike-1' }]);
     // mesma atividade (11) em duas linhas do relatório → um único fetch
     expect(fetchStravaActivity).toHaveBeenCalledTimes(1);
-    expect(fetchStravaActivity).toHaveBeenCalledWith(11, expect.anything());
+    expect(fetchStravaActivity).toHaveBeenCalledWith('11', expect.anything());
     expect(getAthlete).not.toHaveBeenCalled(); // sem mudança → fast path intacto
   });
 });

@@ -8,6 +8,7 @@ import {
 } from './metrics';
 import { apiStravaOauthToken } from './api';
 import redis from './redis';
+import type { StravaIdInput } from './strava-ids';
 import { getStravaErrorDetails } from './strava-sdk';
 
 // Retry configuration for token refresh
@@ -84,9 +85,9 @@ function deserializeAuthData(raw: unknown): StravaAuthData | null {
  * resposta já deveria ser.
  */
 export class StravaSessionNotFoundError extends Error {
-  readonly athleteId: number;
+  readonly athleteId: StravaIdInput;
 
-  constructor(athleteId: number) {
+  constructor(athleteId: StravaIdInput) {
     super(`Sessão não encontrada para o atleta ${athleteId}`);
     this.name = 'StravaSessionNotFoundError';
     this.athleteId = athleteId;
@@ -98,7 +99,7 @@ export function isStravaSessionNotFoundError(error: unknown): boolean {
 }
 
 export async function getAthleteAccessToken(
-  athleteId: number,
+  athleteId: StravaIdInput,
 ): Promise<StravaTokens | null> {
   const log = getLogger();
   try {
@@ -276,7 +277,7 @@ async function exponentialBackoffWait(attemptNumber: number): Promise<void> {
 
 export async function refreshStravaToken(
   refreshToken: string,
-  athleteId?: number,
+  athleteId?: StravaIdInput,
 ) {
   const log = getLogger();
   let lastError: Error | null = null;
@@ -385,7 +386,7 @@ export async function refreshStravaToken(
 }
 
 export async function saveStravaAuth(
-  athleteId: number,
+  athleteId: StravaIdInput,
   refreshToken: string,
   accessToken: string,
   expiresAt: number,

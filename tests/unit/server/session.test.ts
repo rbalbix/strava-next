@@ -56,19 +56,29 @@ describe('session service (D6/PR 2)', () => {
   });
 
   describe('resolveStravaSession', () => {
-    it('devolve o athleteId do registro', async () => {
+    it('devolve o athleteId do registro como string canônica (D1)', async () => {
       mockedRedis.get.mockResolvedValueOnce('4242');
 
-      await expect(resolveStravaSession('a'.repeat(64))).resolves.toBe(4242);
+      await expect(resolveStravaSession('a'.repeat(64))).resolves.toBe('4242');
       expect(mockedRedis.get).toHaveBeenCalledWith(expectedKey('a'.repeat(64)));
     });
 
     it('aceita o valor já parseado pelo cliente Upstash (number)', async () => {
       // O cliente devolve JSON parseado quando possível — o registro pode
-      // chegar como number, não como string.
+      // chegar como number e é normalizado para a forma string canônica.
       mockedRedis.get.mockResolvedValueOnce(4242);
 
-      await expect(resolveStravaSession('b'.repeat(64))).resolves.toBe(4242);
+      await expect(resolveStravaSession('b'.repeat(64))).resolves.toBe('4242');
+    });
+
+    it('preserva o id exato acima de 2^53 (sem arredondar)', async () => {
+      // Fase 2 do plano 64-bit: `Number('9007199254740993')` viraria
+      // ...992 — a normalização em string mantém os dígitos intactos.
+      mockedRedis.get.mockResolvedValueOnce('9007199254740993');
+
+      await expect(resolveStravaSession('g'.repeat(64))).resolves.toBe(
+        '9007199254740993',
+      );
     });
 
     it('devolve null quando a sessão não existe (expirada/apagada/revogada)', async () => {

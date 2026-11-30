@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getLogger } from '../services/logger';
+import type { StravaId } from '../services/strava-ids';
 import { isStravaSessionNotFoundError } from '../services/strava-auth';
 import { SESSION_COOKIE } from './cookies';
 import { resolveStravaSession } from './session';
@@ -7,7 +8,7 @@ import { resolveStravaSession } from './session';
 export type AuthenticatedNextApiHandler = (
   req: NextApiRequest,
   res: NextApiResponse,
-  athleteId: number
+  athleteId: StravaId
 ) => void | Promise<void>;
 
 /**
@@ -34,7 +35,7 @@ export type AuthenticatedNextApiHandler = (
  */
 async function getAuthenticatedAthleteId(
   req: NextApiRequest,
-): Promise<number | null> {
+): Promise<StravaId | null> {
   const sessionToken = req.cookies?.[SESSION_COOKIE];
   if (!sessionToken) {
     return null;
@@ -45,7 +46,7 @@ async function getAuthenticatedAthleteId(
 
 export function withProtectedAPI(handler: AuthenticatedNextApiHandler) {
   return async (req: NextApiRequest, res: NextApiResponse) => {
-    let athleteId: number | null;
+    let athleteId: StravaId | null;
     try {
       athleteId = await getAuthenticatedAthleteId(req);
     } catch (error) {
