@@ -47,24 +47,24 @@ export const Equipments = {
   Tires: { id: 'tires', caption: 'pneus (par):', show: 'Pneus (par)' },
   Fronttire: {
     id: 'fronttire',
-    caption: 'pneu[frente]:',
+    caption: 'pneu dianteiro:',
     show: 'Pneu dianteiro',
   },
   Reartire: {
     id: 'reartire',
-    caption: 'pneu[traseiro]:',
+    caption: 'pneu traseiro:',
     show: 'Pneu traseiro',
   },
   Tube: { id: 'tubes', caption: 'Câmaras (par):', show: 'Câmaras (par)' },
   Tubeless: { id: 'tubeless', caption: 'tubeless:', show: 'Selante' },
   FrontTube: {
     id: 'fronttube',
-    caption: 'câmara[frente]:',
+    caption: 'câmara dianteira:',
     show: 'Câmara dianteira',
   },
   RearTube: {
     id: 'reartube',
-    caption: 'câmara[traseira]:',
+    caption: 'câmara traseira:',
     show: 'Câmara traseira',
   },
 
@@ -73,12 +73,12 @@ export const Equipments = {
   Wheelset: { id: 'wheelset', caption: 'Rodas (par):', show: 'Rodas (par)' },
   FrontWheel: {
     id: 'frontwheel',
-    caption: 'roda[frente]:',
+    caption: 'roda dianteira:',
     show: 'Roda dianteira',
   },
   RearWheel: {
     id: 'rearwheel',
-    caption: 'roda[traseira]:',
+    caption: 'roda traseira:',
     show: 'Roda traseira',
   },
 
@@ -112,12 +112,12 @@ export const Equipments = {
   Disks: { id: 'disks', caption: 'Discos (par):', show: 'Discos (par)' },
   FrontDisk: {
     id: 'frontdisk',
-    caption: 'disco[frente]:',
+    caption: 'disco dianteiro:',
     show: 'Disco dianteiro',
   },
   RearDisk: {
     id: 'reardisk',
-    caption: 'disco[traseiro]:',
+    caption: 'disco traseiro:',
     show: 'Disco traseiro',
   },
 
@@ -128,12 +128,12 @@ export const Equipments = {
   },
   FrontCaliper: {
     id: 'frontcaliper',
-    caption: 'caliper[frente]:',
+    caption: 'caliper dianteiro:',
     show: 'Caliper dianteiro',
   },
   RearCaliper: {
     id: 'rearcaliper',
-    caption: 'caliper[traseiro]:',
+    caption: 'caliper traseiro:',
     show: 'Caliper traseiro',
   },
 
@@ -149,12 +149,12 @@ export const Equipments = {
   },
   LeftLever: {
     id: 'leftlever',
-    caption: 'manete[esquerda]:',
+    caption: 'manete esquerda:',
     show: 'Manete esquerda',
   },
   RightLever: {
     id: 'rightlever',
-    caption: 'manete[direita]:',
+    caption: 'manete direita:',
     show: 'Manete direita',
   },
 
@@ -165,12 +165,12 @@ export const Equipments = {
   },
   LeftSTI: {
     id: 'leftsti',
-    caption: 'STI[esquerda]:',
+    caption: 'STI esquerda:',
     show: 'STI esquerda',
   },
   RightSTI: {
     id: 'rightsti',
-    caption: 'STI[direita]:',
+    caption: 'STI direita:',
     show: 'STI direita',
   },
 
@@ -216,12 +216,12 @@ export const Equipments = {
   },
   FrontDerailleur: {
     id: 'frontderailleur',
-    caption: 'câmbio[dianteiro]:',
+    caption: 'câmbio dianteiro:',
     show: 'Câmbio dianteiro',
   },
   RearDerailleur: {
     id: 'rearderailleur',
-    caption: 'câmbio[traseiro]:',
+    caption: 'câmbio traseiro:',
     show: 'Câmbio traseiro',
   },
   Pulley: {
@@ -229,10 +229,15 @@ export const Equipments = {
     caption: 'roldanas do câmbio',
     show: 'Roldanas do câmbio',
   },
-  Shifter: {
+  RearShifter: {
     id: 'rearshifter',
-    caption: 'shifter[traseiro]:',
+    caption: 'trocador traseiro:',
     show: 'Trocador traseiro',
+  },
+  FrontShifter: {
+    id: 'frontshifter',
+    caption: 'trocador dianteiro:',
+    show: 'Trocador dianteiro',
   },
   // id EN 'cables' (não 'shiftercables' — continha 'shifter', sinônimo de
   // rearshifter, e registraria o trocador junto).
@@ -252,12 +257,12 @@ export const Equipments = {
   Lights: { id: 'lights', caption: 'Luzes (par):', show: 'Luzes (par)' },
   FrontLight: {
     id: 'frontlight',
-    caption: 'luz[frente]:',
+    caption: 'luz dianteira:',
     show: 'Luz dianteira',
   },
   RearLight: {
     id: 'rearlight',
-    caption: 'luz[traseira]:',
+    caption: 'luz traseira:',
     show: 'Luz traseira',
   },
   // Sinônimo hifenizado de propósito: normalizeNote preserva o hífen, então
