@@ -186,8 +186,20 @@ o campo existe em produção.
 ### Fase 6 — dashboard.ts + reconciliação do incidente
 - [x] Corrigir `src/pages/api/dashboard.ts` (linha 85 — a linha mudou desde a análise) →
       `updateStatistics(strava, athleteId da sessão)` em vez de `athlete.id` da resposta.
-- [ ] Auditoria one-off: atividades deletadas entre ~10/11 e 27/11 podem estar órfãs (o sync
+- [x] Remoção do `webhookOwnerIdNumber` (helper + testes, incl. o marcado OBSOLETO desde a
+      F3) — os 3 leitores já usavam `webhookOwnerId` desde a F4.
+- [x] Auditoria one-off: atividades deletadas entre ~10/11 e 27/11 podem estar órfãs (o sync
       full faz UNION em `mergeActivities` e não remove) — GET por id na API → 404 remove.
+      - Ferramenta: `scripts/audit-orphan-activities.mjs` — dry-run é o padrão; a listagem
+        paginada só filtra candidatos (barato) e a decisão é sempre o GET individual
+        (200 mantém, 404 remove, qualquer outro status aborta); id number > 2^53 nunca é
+        removido (não confirmável); `--apply` re lê sob o lock `strava:lock:activities`
+        e remove só os ids órfãos (escrita do webhook no meio-tempo não se perde).
+        Uso: `node --env-file=.env scripts/audit-orphan-activities.mjs [--athlete=<id>] [--apply]`.
+      - **Executada em 30/11/2026 (dry-run)**: 6 atletas com token auditados →
+        **0 atividades órfãs** (principal: 1221 cacheadas × 1655 vivas; 0 candidatas em
+        todos) — nada a remover, `--apply` não foi necessário. O cache `21516109` (sem
+        token desde ago) não é auditável e ficou de fora.
 
 ### Fase 7 — Rollout, monitoramento e limpeza (Abr–Mai/2027)
 - [ ] Janela de observação 2–4 semanas: `strava_id_unsafe_total`, 404 em `getStats`,
@@ -214,7 +226,7 @@ o campo existe em produção.
 - **SDK sem `id_str` publicado** → augmentação local removível quando o pacote publicar
   (vigiar `rfoel/strava` e `node-strava/node-strava-v3` #211).
 - **Eventos perdidos no incidente** → Fase 6 (reconciliação de deletes; updates/títulos são
-  restaurados pelo sync full).
+  restaurados pelo sync full) — auditoria executada em 30/11/2026: **0 órfãs**.
 
 ## 7. Status
 
@@ -241,5 +253,10 @@ o campo existe em produção.
 - [x] **F5 (30/11/2026)**: payload do dashboard com `athlete.id` string canônica da
       sessão (nunca o number arredondado do REST), contrato
       `DashboardAthlete.id: StravaIdInput`, gate de `Number(` no client auditado
-      (zero ids), link do banner com id string — 589 testes, `yarn validate` exit=0
-- [ ] F6 … F7 (este plano)
+      (zero ids), link do banner com id string — 589 testes, `yarn validate` exit=0 —
+      **PR #89 merged**
+- [x] **F6 (30/11/2026)**: remoção do `webhookOwnerIdNumber`, script de auditoria
+      one-off (`scripts/audit-orphan-activities.mjs`) **executado em produção: 6
+      atletas auditados, 0 atividades órfãs** (nada a remover; cache `21516109` sem
+      token ficou de fora) — 586 testes, `yarn validate` exit=0
+- [ ] F7 (este plano)
