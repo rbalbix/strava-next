@@ -88,7 +88,7 @@ it('returns 401 when athlete cookie is missing', async () => {
 
     await handler(req, res);
 
-    expect(mocks.mockGetEquipmentThresholds).toHaveBeenCalledWith(123);
+    expect(mocks.mockGetEquipmentThresholds).toHaveBeenCalledWith('123');
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({
       equipmentThresholds: { bikeA: { chain: { value: 120, unit: 'km' } } },
@@ -111,7 +111,7 @@ it('returns 401 when athlete cookie is missing', async () => {
     expect(mocks.mockRedisGet).toHaveBeenCalledWith(
       expect.stringMatching(/^strava:session:[0-9a-f]{64}$/),
     );
-    expect(mocks.mockGetEquipmentThresholds).toHaveBeenCalledWith(777);
+    expect(mocks.mockGetEquipmentThresholds).toHaveBeenCalledWith('777');
     expect(res.statusCode).toBe(200);
   });
 
@@ -134,7 +134,7 @@ it('returns 401 when athlete cookie is missing', async () => {
     await handler(req, res);
 
     expect(mocks.mockSaveEquipmentThreshold).toHaveBeenCalledWith(
-      123,
+      '123',
       'bikeA',
       'chain',
       { value: 130, unit: 'km' },
@@ -183,7 +183,7 @@ it('returns 401 when athlete cookie is missing', async () => {
     await handler(req, res);
 
     expect(mocks.mockSaveEquipmentThreshold).toHaveBeenCalledWith(
-      123,
+      '123',
       'bikeA',
       'suspension',
       { value: 50, unit: 'h' },

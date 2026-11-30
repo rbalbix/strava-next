@@ -136,7 +136,7 @@ it('returns 401 when athlete cookie is missing', async () => {
 
     await dashboardHandler(req, res);
 
-    expect(mocks.mockGetAthleteAccessToken).toHaveBeenCalledWith(123);
+    expect(mocks.mockGetAthleteAccessToken).toHaveBeenCalledWith('123');
     expect(res.statusCode).toBe(401);
     expect(res.body).toEqual({ error: 'Missing auth tokens' });
   });
@@ -260,7 +260,7 @@ it('returns 401 when athlete cookie is missing', async () => {
     await dashboardHandler(req, res);
 
     expect(res.statusCode).toBe(200);
-    expect(mocks.mockGetUnrecognizedCodes).toHaveBeenCalledWith(123);
+    expect(mocks.mockGetUnrecognizedCodes).toHaveBeenCalledWith('123');
     expect((res.body as any).unrecognizedCodes).toEqual([unrecognizedCode]);
   });
 

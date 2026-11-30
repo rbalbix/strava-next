@@ -79,14 +79,34 @@ o campo existe em produção.
       (+17 testes — total 551).
 - **Aceite**: `yarn validate` verde ✅; regressão `21045467482` mantida ✅
 
-### Fase 2 — Contratos e sessão transicionais
-- [ ] `src/contracts/api.ts` (`SaveTokensRequestSchema.athleteId` :25, `RemoteStorageKeySchema`
-      :55-58, `UnrecognizedCode.activityId` :93) → `string | number` + `.transform(String)` (D6).
-- [ ] `src/server/session.ts` (`Number(raw)` :43,:60) → `String(raw)`; `src/server/auth.ts:10`
-      (`athleteId: number` → `StravaId`); `src/services/strava-auth.ts` (:101,:388) e
-      `src/config/index.ts` `REDIS_KEYS` (:27-42) → `StravaId` (template idêntico p/ ≤ 2^53).
-- **Aceite**: typecheck limpo; teste de equivalência de chave Redis
-  (`REDIS_KEYS.activities('123') === REDIS_KEYS.activities(123)`).
+### Fase 2 — Contratos e sessão transicionais — **CONCLUÍDA em 30/11/2026**
+- [x] `src/services/strava-ids.ts`: tipos canônicos `StravaId = string` (D1) e transitório
+      `StravaIdInput = string | number` (D6).
+- [x] `src/contracts/api.ts`: `SaveTokensRequestSchema.athleteId` → `number | string numérico`
+      com `.transform(String)` (normaliza na fronteira); `UnrecognizedCode.activityId` →
+      `StravaIdInput`; `RemoteStorageKeySchema` verificado 64-bit (19 dígitos passam — teste).
+- [x] `src/server/session.ts`: `Number(raw)` → normalização para `StravaId` (`String(raw)` +
+      `^\d+$` + `> 0`); `resolveStravaSession` devolve string canônica e **preserva id > 2^53**.
+- [x] `src/server/auth.ts`: `AuthenticatedNextApiHandler.athleteId: StravaId`.
+- [x] `src/services/strava-auth.ts`: `getAthleteAccessToken`/`saveStravaAuth`/`refreshStravaToken`/
+      `StravaSessionNotFoundError` → `StravaIdInput`.
+- [x] `src/config/index.ts` `REDIS_KEYS`: params → `StravaIdInput` (template idêntico p/ ≤ 2^53).
+- [x] Serviços na fronteira do caminho protegido (thresholds, unrecognized-codes, statistics,
+      activity, athlete, strava-client) → `StravaIdInput` (D6, typecheck-guided).
+- [x] Normalizações forçadas pela mistura: `statisticsFlights` e `storedById`/`reportedActivityIds`
+      viraram chaves `String(...)` (equivalência `sameStravaId`, sem arredondar);
+      guard de `thresholds.ts` reescrito (`Number.isFinite` rejeitaria string válida).
+- [x] Testes atualizados para a sessão string (+1 assertion de preservação > 2^53) e
+      **critério de aceite**: `tests/unit/config/index.test.ts` (equivalência das 10 chaves
+      por atleta + dígitos exatos > 2^53) e `tests/unit/contracts/api.test.ts` (transform +
+      allowlist 64-bit). Total: **578 testes**.
+- **Aceite**: typecheck limpo ✅; teste de equivalência de chave Redis
+  (`REDIS_KEYS.activities('123') === REDIS_KEYS.activities(123)`) ✅; `yarn validate` verde ✅.
+
+> Nota de desvio controlado: o plano dizia `→ StravaId` (string estrito) em strava-auth e
+> REDIS_KEYS; adotou-se `StravaIdInput` (união transitória D6) nessas funções para manter o
+> webhook (Fase 1, ainda number) e os chamadores legados compilando sem mudança de runtime —
+> o aperto para `StravaId` puro acompanha as Fases 3–4, sítio a sítio.
 
 ### Fase 3 — Ingestão REST com `id_str`
 - [ ] Augmentação `declare module 'strava'`: `id_str?: string` em `SummaryActivity`,
@@ -149,5 +169,9 @@ o campo existe em produção.
 - [x] Hotfix incidente (27/11, PR #81): validador aceita `object_id_str`/`owner_id_str`
 - [x] **F0 + F1 (30/11/2026)**: `strava_id_unsafe_total`, webhook tolerante (`looseObject`),
       ids canônicos (`strava-ids.ts`), `fetchStravaActivity` com id exato, delete com
-      `sameStravaId`, fix do `dashboard.ts` — `yarn validate` verde (551 testes)
-- [ ] F2 … F7 (este plano)
+      `sameStravaId`, fix do `dashboard.ts` — `yarn validate` verde (551 testes) —
+      **PR #84 merged**
+- [x] **F2 (30/11/2026)**: tipos `StravaId`/`StravaIdInput`, sessão/auth em string canônica,
+      contratos transicionais, `REDIS_KEYS` unificado + teste de equivalência (578 testes,
+      `yarn validate` verde)
+- [ ] F3 … F7 (este plano)

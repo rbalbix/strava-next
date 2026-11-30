@@ -8,6 +8,7 @@ import {
 } from 'strava';
 import { REDIS_KEYS } from '../config';
 import redis from './redis';
+import type { StravaIdInput } from './strava-ids';
 import { saveRemote, updateActivityInArray, mergeActivities } from './utils';
 import { getLogger } from './logger';
 import { activityProcessed, activityFailed } from './metrics';
@@ -239,7 +240,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * gravação de qualquer jeito no passo seguinte, e o guard existe para
  * detectar delete, não para medir disponibilidade.
  */
-async function athleteStillExists(athleteId: number): Promise<boolean> {
+async function athleteStillExists(athleteId: StravaIdInput): Promise<boolean> {
   try {
     const auth = await redis.get(REDIS_KEYS.auth(athleteId));
     return auth !== null && auth !== undefined;
@@ -265,7 +266,7 @@ async function athleteStillExists(athleteId: number): Promise<boolean> {
  * assim — nunca pior do que antes do lock.
  */
 async function withActivitiesWriteLock(
-  athleteId: number,
+  athleteId: StravaIdInput,
   fn: (
     current: ActivityBase[],
   ) => ActivityBase[] | null | Promise<ActivityBase[] | null>,
@@ -342,7 +343,7 @@ async function withActivitiesWriteLock(
 
 async function processActivity(
   activity: DetailedActivity,
-  athleteId: number,
+  athleteId: StravaIdInput,
 ): Promise<ActivityBase[] | null> {
   try {
     // Update or insert the single activity — sob o lock de escrita: a
@@ -373,7 +374,7 @@ async function processActivity(
 }
 
 async function processActivities(
-  athleteId: number,
+  athleteId: StravaIdInput,
   updatedActivities: ActivityBase[],
 ) {
   const response = await saveRemote(

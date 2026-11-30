@@ -1,5 +1,6 @@
 export type { EquipmentThresholds } from '../contracts/api';
 import type { EquipmentThresholds, ThresholdEntry } from '../contracts/api';
+import type { StravaIdInput } from './strava-ids';
 import redis from './redis';
 import { REDIS_KEYS } from '../config/index';
 
@@ -48,9 +49,13 @@ function validateThresholdEntry(entry: ThresholdEntry): void {
 }
 
 export async function getEquipmentThresholds(
-  athleteId: number,
+  athleteId: StravaIdInput,
 ): Promise<EquipmentThresholds> {
-  if (!Number.isFinite(athleteId) || athleteId <= 0) {
+  // Sanidade do id (D6 transitório): aceita o number legado e a forma
+  // string canônica. `String` + regex validam sem arredondar — e
+  // `Number.isFinite` sozinho rejeitaria a string válida ('123').
+  const athleteIdText = String(athleteId);
+  if (!/^\d+$/.test(athleteIdText) || Number(athleteIdText) <= 0) {
     throw new Error('athleteId must be a positive number');
   }
 
@@ -61,12 +66,16 @@ export async function getEquipmentThresholds(
 }
 
 export async function saveEquipmentThreshold(
-  athleteId: number,
+  athleteId: StravaIdInput,
   gearId: string,
   equipmentId: string,
   entry: ThresholdEntry,
 ): Promise<EquipmentThresholds> {
-  if (!Number.isFinite(athleteId) || athleteId <= 0) {
+  // Sanidade do id (D6 transitório): aceita o number legado e a forma
+  // string canônica. `String` + regex validam sem arredondar — e
+  // `Number.isFinite` sozinho rejeitaria a string válida ('123').
+  const athleteIdText = String(athleteId);
+  if (!/^\d+$/.test(athleteIdText) || Number(athleteIdText) <= 0) {
     throw new Error('athleteId must be a positive number');
   }
 

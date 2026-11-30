@@ -20,3 +20,38 @@ describe('config REDIS_KEYS', () => {
     );
   });
 });
+
+// Critério de aceite da Fase 2 do plano 64-bit
+// (docs/superpowers/plans/2026-11-30-strava-64bit-ids-plan.md): a virada
+// `number → StravaIdInput` não pode renomear nenhum dado legado.
+describe('config REDIS_KEYS — invariante 64-bit (Fase 2)', () => {
+  const perAthleteKeys = [
+    'auth',
+    'activities',
+    'statistics',
+    'equipmentThresholds',
+    'unrecognizedCodes',
+    'athleteCache',
+    'athleteStatsCache',
+    'refreshLock',
+    'activitiesLock',
+    'statisticsLock',
+  ] as const;
+
+  it.each(perAthleteKeys)(
+    '%s: string e number produzem a mesma chave (ids ≤ 2^53)',
+    (factory) => {
+      expect(REDIS_KEYS[factory]('123')).toBe(REDIS_KEYS[factory](123));
+    },
+  );
+
+  it.each(perAthleteKeys)(
+    '%s: preserva o id exato acima de 2^53 na forma string',
+    (factory) => {
+      const key = REDIS_KEYS[factory]('9007199254740993');
+      expect(key).toContain('9007199254740993');
+      // O number equivalente já chega arredondado — não pode aparecer.
+      expect(key).not.toContain('9007199254740992');
+    },
+  );
+});

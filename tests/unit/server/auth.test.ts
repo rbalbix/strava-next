@@ -89,7 +89,7 @@ describe('withProtectedAPI middleware', () => {
 
     // O `gl_session` é autoritativo: o athleteId legado é ignorado.
     expect(mockedRedis.get).toHaveBeenCalledTimes(1);
-    expect(handler).toHaveBeenCalledWith(req, res, 999);
+    expect(handler).toHaveBeenCalledWith(req, res, '999');
   });
 
   it('responde 401 quando o gl_session não tem registro (sessão revogada)', async () => {

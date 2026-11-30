@@ -18,7 +18,23 @@
  */
 import type { StravaWebhookEvent } from './webhook-validation';
 
-type StravaIdLike = string | number | null | undefined;
+/**
+ * Identificador Strava canônico (D1): **string**. Todo fronteira que lê ou
+ * grava identidade converge para este tipo (Fase 2 do plano); o number só
+ * sobrevive onde o dado legado ainda é number (chaves Redis escritas antes
+ * da virada — ver `StravaIdInput`).
+ */
+export type StravaId = string;
+
+/**
+ * Forma transicional (D6): aceita o number legado enquanto escritor e
+ * leitor não convertem juntos. Inocuo para as chaves Redis: o template
+ * `${...}` produz o mesmo texto para `123` e `'123'` (ids ≤ 2^53), então
+ * nenhum dado legado é renomeado — teste de equivalência obrigatório.
+ */
+export type StravaIdInput = string | number;
+
+type StravaIdLike = StravaIdInput | null | undefined;
 
 /**
  * Compara dois ids Strava em qualquer forma (number legado × string nova).
