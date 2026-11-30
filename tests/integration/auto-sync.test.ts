@@ -41,7 +41,9 @@ describe('useAutoSync', () => {
         const firstId = result.current.dashboard!.athlete.id;
         
         // Wait for next polling
-        await waitFor(() => expect(result.current.dashboard?.athlete.id).toBeGreaterThan(firstId), { timeout: 2000 });
+        // `athlete.id` é `StravaIdInput` (Fase 5) — o mock usa um sentinel
+        // numérico pequeno, então o Number() da comparação é sem perda.
+        await waitFor(() => expect(result.current.dashboard?.athlete.id).toBeGreaterThan(Number(firstId)), { timeout: 2000 });
         expect(callCount).toBeGreaterThan(1);
     }, 5000);
 

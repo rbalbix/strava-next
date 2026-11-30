@@ -92,7 +92,10 @@ const handler: AuthenticatedNextApiHandler = async (
       // Só os campos consumidos pela UI: o DetailedAthlete completo não
       // saía daqui para uso nenhum (P2/A1 — redução de payload).
       athlete: {
-        id: athlete.id,
+        // Fase 5 (plano 64-bit): id canônico da SESSÃO — string exata
+        // desde a F2/F3. `athlete.id` do REST é number e, acima de 2^53,
+        // vem arredondado do JSON.parse; o client não recebe o number.
+        id: athleteId,
         profile: athlete.profile,
         firstname: athlete.firstname,
         lastname: athlete.lastname,
