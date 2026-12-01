@@ -3,6 +3,7 @@ import { apiClient, ApiError, getHttpStatus } from '../../../src/lib/apiClient';
 import type {
   EquipmentThresholds,
   EquipmentThresholdsRequest,
+  EquipmentUsageAveragesResponse,
 } from '../../../src/contracts/api';
 
 describe('apiClient', () => {
@@ -30,6 +31,32 @@ describe('apiClient', () => {
       undefined,
     );
     expect(result).toEqual(thresholds);
+  });
+
+  it('fetches usage averages from the authenticated endpoint', async () => {
+    const averages: EquipmentUsageAveragesResponse = {
+      bikes: [
+        {
+          gearId: 'bikeA',
+          gearName: 'Bike A',
+          equipments: [
+            { equipmentId: 'chain', averageKm: 400, averageHours: 20 },
+          ],
+        },
+      ],
+    };
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(averages),
+    });
+
+    await expect(apiClient.getEquipmentUsageAverages()).resolves.toEqual(
+      averages,
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/app/equipment-usage-averages',
+      undefined,
+    );
   });
 
   it('posts threshold payload and returns the updated thresholds', async () => {

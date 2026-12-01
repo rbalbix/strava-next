@@ -1,5 +1,5 @@
 ---
-status: pending
+status: completed
 title: Apresentar médias no modal acessado pelo menu lateral
 type: frontend
 complexity: high
@@ -32,11 +32,11 @@ Adicionar **Médias de uso** ao menu lateral e apresentar os dados em um modal c
 </requirements>
 
 ## Subtasks
-- [ ] 5.1 Adicionar estado e opção do modal ao menu lateral e ao contêiner de modais.
-- [ ] 5.2 Buscar os dados do endpoint somente quando o modal estiver aberto.
-- [ ] 5.3 Criar cards expansíveis por bicicleta e tabela adaptável de componentes e serviços.
-- [ ] 5.4 Implementar a explicação e os estados de carregamento, erro e ausência de dados.
-- [ ] 5.5 Cobrir navegação, expansão acessível, conteúdo e estados com testes de componentes.
+- [x] 5.1 Adicionar estado e opção do modal ao menu lateral e ao contêiner de modais.
+- [x] 5.2 Buscar os dados do endpoint somente quando o modal estiver aberto.
+- [x] 5.3 Criar cards expansíveis por bicicleta e tabela adaptável de componentes e serviços.
+- [x] 5.4 Implementar a explicação e os estados de carregamento, erro e ausência de dados.
+- [x] 5.5 Cobrir navegação, expansão acessível, conteúdo e estados com testes de componentes.
 
 ## Implementation Details
 
@@ -72,20 +72,20 @@ Consulte “Integração do modal” e “Documentação” na TechSpec. Reutili
 
 ## Tests
 - Unit tests:
-  - [ ] Selecionar o item do menu abre o modal e fecha o menu responsivo quando aplicável.
-  - [ ] Cada bicicleta recebida gera um card independente; expandir o card anuncia `aria-expanded` e revela a região correspondente.
-  - [ ] Duas médias são exibidas com seus rótulos e unidades corretos; médias `null` ficam visualmente em branco.
-  - [ ] A frase aprovada sobre o cálculo aparece no modal.
-  - [ ] Carregamento, erro, resposta vazia e dados válidos exibem estados diferentes e compreensíveis.
-  - [ ] Escape, foco e fechamento seguem o padrão compartilhado dos modais.
+  - [x] Selecionar o item do menu abre o modal e fecha o menu responsivo quando aplicável.
+  - [x] Cada bicicleta recebida gera um card independente; expandir o card anuncia `aria-expanded` e revela a região correspondente.
+  - [x] Duas médias são exibidas com seus rótulos e unidades corretos; médias `null` ficam visualmente em branco.
+  - [x] A frase aprovada sobre o cálculo aparece no modal.
+  - [x] Carregamento, erro, resposta vazia e dados válidos exibem estados diferentes e compreensíveis.
+  - [x] Escape, foco e fechamento seguem o padrão compartilhado dos modais.
 - Integration tests:
-  - [ ] O modal fechado não busca dados; abrir o modal ativa a busca do endpoint e fechar interrompe a consulta condicional.
-  - [ ] Resposta da API é renderizada sem expor campos internos ou notas privadas.
+  - [x] O modal fechado não busca dados; abrir o modal ativa a busca do endpoint e fechar interrompe a consulta condicional.
+  - [x] Resposta da API é renderizada sem expor campos internos ou notas privadas.
 - Test coverage target: >=80%
 - All tests must pass
 
 ## Success Criteria
-- All tests passing
-- Test coverage >=80%
-- A pessoa encontra as médias no menu, abre bicicletas individualmente e interpreta km e horas corretamente.
-- Modal funciona por teclado e toque e mantém nomes, valores e unidades associados em telas estreitas.
+- [x] All tests passing
+- [x] Test coverage >=80%
+- [x] A pessoa encontra as médias no menu, abre bicicletas individualmente e interpreta km e horas corretamente.
+- [x] Modal funciona por teclado e toque e mantém nomes, valores e unidades associados em telas estreitas.

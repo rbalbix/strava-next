@@ -8,6 +8,7 @@ import { AuthContext } from '../../../src/contexts/AuthContext';
 
 vi.mock('../../../src/components/AthleteStats', () => ({ default: () => <div>athlete-stats</div> }));
 vi.mock('../../../src/components/ComponentInfo', () => ({ default: () => <div>component-info</div> }));
+vi.mock('../../../src/components/EquipmentUsageAveragesModal', () => ({ default: () => <div>usage-averages-modal</div> }));
 vi.mock('../../../src/components/InitialInfoModal', () => ({ default: () => <div>info-modal</div> }));
 vi.mock('../../../src/components/CardDetailModal', () => ({ default: () => <div>card-detail</div> }));
 
@@ -101,6 +102,14 @@ describe('ModalContainer', () => {
     );
     expect(detail.container.textContent).toContain('card-detail');
     act(() => detail.root.unmount());
+
+    const averages = mount(
+      <AuthContext.Provider value={ctx({ activeModal: 'usage-averages' })}>
+        <ModalContainer />
+      </AuthContext.Provider>,
+    );
+    expect(averages.container.textContent).toContain('usage-averages-modal');
+    act(() => averages.root.unmount());
   });
 
   it('closes modal on Escape key when active', () => {

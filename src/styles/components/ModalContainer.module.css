@@ -31,10 +31,21 @@
   border: 1px solid;
 }
 
+.modalContent.modalContentWide {
+  width: min(90vw, 760px);
+}
+
 .modalContent::-webkit-scrollbar {
   width: 0px; /* Largura zero */
   height: 0px;
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modalOverlay,
+  .modalContent {
+    animation: none;
+  }
 }
 
 @keyframes fadeIn {
