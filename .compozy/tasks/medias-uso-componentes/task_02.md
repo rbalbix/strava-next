@@ -1,5 +1,5 @@
 ---
-status: pending
+status: completed
 title: Persistir o resumo versionado de médias por atleta
 type: backend
 complexity: medium
@@ -33,10 +33,10 @@ Adicionar a chave Redis derivada por atleta e os leitores e gravadores no servid
 </requirements>
 
 ## Subtasks
-- [ ] 2.1 Adicionar a fábrica da chave de médias por atleta à configuração Redis.
-- [ ] 2.2 Definir o tipo do resumo persistido com sua versão de origem.
-- [ ] 2.3 Criar operações de servidor para ler e gravar o resumo.
-- [ ] 2.4 Testar a chave, a versão e os casos de ausência, desatualização e falha Redis.
+- [x] 2.1 Adicionar a fábrica da chave de médias por atleta à configuração Redis.
+- [x] 2.2 Definir o tipo do resumo persistido com sua versão de origem.
+- [x] 2.3 Criar operações de servidor para ler e gravar o resumo.
+- [x] 2.4 Testar a chave, a versão e os casos de ausência, desatualização e falha Redis.
 
 ## Implementation Details
 
@@ -65,15 +65,15 @@ Consulte “Modelo armazenado” e “Decisões técnicas e riscos” na TechSpe
 
 ## Tests
 - Unit tests:
-  - [ ] A fábrica produz a chave exata para `StravaId` string, incluindo um valor maior que `Number.MAX_SAFE_INTEGER` sem conversão numérica.
-  - [ ] O contrato TypeScript do serviço e da fábrica usa `StravaId`, sem aceitar `number` internamente.
-  - [ ] A leitura retorna o resumo e a versão armazenados sem transformação indevida.
-  - [ ] Uma chave ausente é representada como ausência, sem ser confundida com falha Redis.
-  - [ ] A gravação persiste o resumo com o `lastUpdated` fornecido.
-  - [ ] Falhas do Redis são propagadas ao chamador.
+  - [x] A fábrica produz a chave exata para `StravaId` string, incluindo um valor maior que `Number.MAX_SAFE_INTEGER` sem conversão numérica.
+  - [x] O contrato TypeScript do serviço e da fábrica usa `StravaId`, sem aceitar `number` internamente.
+  - [x] A leitura retorna o resumo e a versão armazenados sem transformação indevida.
+  - [x] Uma chave ausente é representada como ausência, sem ser confundida com falha Redis.
+  - [x] A gravação persiste o resumo com o `lastUpdated` fornecido.
+  - [x] Falhas do Redis são propagadas ao chamador.
 - Integration tests:
-  - [ ] O serviço usa a chave por atleta correta para ler e gravar e não acessa chaves de outro atleta.
-  - [ ] A configuração de `remoteStorage` continua rejeitando a chave derivada de médias.
+  - [x] O serviço usa a chave por atleta correta para ler e gravar e não acessa chaves de outro atleta.
+  - [x] A configuração de `remoteStorage` continua rejeitando a chave derivada de médias.
 - Test coverage target: >=80%
 - All tests must pass
 

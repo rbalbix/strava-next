@@ -34,6 +34,21 @@ describe('/api/remoteStorage/[key] integration', () => {
     expect(res.statusCode).toBe(400);
   });
 
+  it('does not expose the equipment usage averages key through remoteStorage', async () => {
+    mocks.hasValidInternalApiKey.mockReturnValueOnce(true);
+    mocks.redisGet.mockClear();
+    const req = createMockRequest({
+      method: 'GET',
+      query: { key: 'strava:equipment-usage-averages:123' },
+    });
+    const res = createMockResponse();
+
+    await handler(req, res);
+
+    expect(res.statusCode).toBe(403);
+    expect(mocks.redisGet).not.toHaveBeenCalled();
+  });
+
   it('returns 200 with value for valid key', async () => {
     mocks.hasValidInternalApiKey.mockReturnValueOnce(true);
     mocks.redisGet.mockResolvedValueOnce('{"hello":"world"}');

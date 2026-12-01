@@ -19,6 +19,12 @@ describe('config REDIS_KEYS', () => {
       'strava:unrecognized-codes:123',
     );
   });
+
+  it('exports equipmentUsageAverages as a function that builds the correct Redis key', () => {
+    expect(REDIS_KEYS.equipmentUsageAverages('123')).toBe(
+      'strava:equipment-usage-averages:123',
+    );
+  });
 });
 
 // Invariante 64-bit do plano (Fase 2, mantida na Fase 7): a chave escrita
@@ -32,6 +38,7 @@ describe('config REDIS_KEYS — invariante 64-bit (Fase 2/7)', () => {
     'auth',
     'activities',
     'statistics',
+    'equipmentUsageAverages',
     'equipmentThresholds',
     'unrecognizedCodes',
     'athleteCache',
