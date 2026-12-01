@@ -350,6 +350,14 @@ O projeto possui cobertura automatizada para:
 
 O gate principal de CI valida `lint`, `lint:colors`, `typecheck`, `test`, `build` e o smoke test (`yarn test:e2e:smoke:ci`).
 
+## 🚴 Médias de uso
+
+No menu lateral → **Médias de uso**, cada bicicleta apresenta os componentes e
+serviços registrados, com médias em quilômetros e horas de pedalagem. Se uma
+bicicleta não tiver registros, o card informa essa condição.
+
+As médias são calculadas com os valores de km e horas registrados nas manutenções e nos serviços. O uso acumulado desde o último registro não entra na conta. Com apenas um registro, os dois valores ficam em branco.
+
 ## 📱 PWA e Aplicativo Nativo com Capacitor
 
 O projeto já inclui a base para instalação como PWA e empacotamento com

@@ -199,6 +199,18 @@ export default function HowItWorksContent({
         </div>
       </ol>
       <hr className={styles.divider} style={{ margin: 'auto' }} />
+      <h3>Médias de uso</h3>
+      <div>
+        No menu lateral, acesse <strong>Médias de uso</strong> para ver os
+        componentes e serviços de cada bicicleta, com os valores em quilômetros
+        e horas de pedalagem.
+      </div>
+      <p>
+        As médias são calculadas com os valores de km e horas registrados nas
+        manutenções e nos serviços. O uso acumulado desde o último registro não
+        entra na conta. Com apenas um registro, os dois valores ficam em branco.
+      </p>
+      <hr className={styles.divider} style={{ margin: 'auto' }} />
       <h2>Passo 4: Lista de Códigos dos Componentes</h2>
       <div>
         Para monitorar diferentes tipos de <span>componentes</span> do

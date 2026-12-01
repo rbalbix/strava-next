@@ -78,7 +78,9 @@ describe('EquipmentUsageAveragesModal', () => {
     expect(screen.getByRole('columnheader', { name: 'Média (km)' })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'Média (h)' })).toBeTruthy();
     expect(
-      screen.getByText(/O uso acumulado desde o último registro não entra na conta/),
+      screen.getByText(
+        'As médias são calculadas com os valores de km e horas registrados nas manutenções e nos serviços. O uso acumulado desde o último registro não entra na conta. Com apenas um registro, os dois valores ficam em branco.',
+      ),
     ).toBeTruthy();
     expect(
       document.getElementById(bikeButton.getAttribute('aria-controls') ?? ''),

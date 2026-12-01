@@ -9,4 +9,4 @@
 | 03 | Manter o resumo sincronizado com o histórico de atividades | completed | high | task_01, task_02 |
 | 04 | Expor médias por endpoint autenticado | completed | medium | task_02, task_03 |
 | 05 | Apresentar médias no modal acessado pelo menu lateral | completed | high | task_04 |
-| 06 | Documentar e qualificar a funcionalidade | pending | medium | task_05 |
+| 06 | Documentar e qualificar a funcionalidade | completed | medium | task_05 |

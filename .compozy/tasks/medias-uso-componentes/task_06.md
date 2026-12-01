@@ -1,5 +1,5 @@
 ---
-status: pending
+status: completed
 title: Documentar e qualificar a funcionalidade
 type: docs
 complexity: medium
@@ -31,10 +31,10 @@ Explicar o cálculo no README e na página **Como funciona**, usando a mesma fra
 </requirements>
 
 ## Subtasks
-- [ ] 6.1 Incluir a explicação aprovada em `Readme.md` e `HowItWorksContent`.
-- [ ] 6.2 Atualizar o teste de documentação para proteger a presença e consistência da frase.
-- [ ] 6.3 Revisar autenticação, isolamento do atleta, campos retornados e acesso server-only ao Redis.
-- [ ] 6.4 Executar e registrar a suíte de testes necessária e revisar a experiência em telas estreitas e por teclado.
+- [x] 6.1 Incluir a explicação aprovada em `Readme.md` e `HowItWorksContent`.
+- [x] 6.2 Atualizar o teste de documentação para proteger a presença e consistência da frase.
+- [x] 6.3 Revisar autenticação, isolamento do atleta, campos retornados e acesso server-only ao Redis.
+- [x] 6.4 Executar e registrar a suíte de testes necessária e revisar a experiência em telas estreitas e por teclado.
 
 ## Implementation Details
 
@@ -68,18 +68,18 @@ Consulte “Documentação”, “Estratégia de validação” e “Monitoramen
 
 ## Tests
 - Unit tests:
-  - [ ] O conteúdo de README inclui a frase aprovada completa.
-  - [ ] O conteúdo renderizado de **Como funciona** inclui a frase aprovada completa.
-  - [ ] O teste confirma que os dois locais mantêm a mesma explicação sobre registros, uso acumulado e um único registro.
+  - [x] O conteúdo de README inclui a frase aprovada completa.
+  - [x] O conteúdo renderizado de **Como funciona** inclui a frase aprovada completa.
+  - [x] O teste confirma que os dois locais mantêm a mesma explicação sobre registros, uso acumulado e um único registro.
 - Integration tests:
-  - [ ] O fluxo de webhook mantém o resumo após inclusão, edição e remoção e apaga o resumo na exclusão do atleta.
-  - [ ] A rota autenticada entrega somente os dados do atleta da sessão e não inclui notas privadas.
-  - [ ] O fluxo modal-menu-endpoint exibe os resultados e mantém carregamento sob demanda.
+  - [x] O fluxo de webhook mantém o resumo após inclusão, edição e remoção e apaga o resumo na exclusão do atleta.
+  - [x] A rota autenticada entrega somente os dados do atleta da sessão e não inclui notas privadas.
+  - [x] O fluxo modal-menu-endpoint exibe os resultados e mantém carregamento sob demanda.
 - Test coverage target: >=80%
 - All tests must pass
 
 ## Success Criteria
-- All tests passing
-- Test coverage >=80%
-- A explicação é consistente no modal, README e página **Como funciona**.
-- Revisões confirmam proteção da sessão, isolamento Redis, limpeza de dados e acessibilidade básica.
+- [x] All tests passing
+- [x] Test coverage >=80%
+- [x] A explicação é consistente no modal, README e página **Como funciona**.
+- [x] Revisões confirmam proteção da sessão, isolamento Redis, limpeza de dados e acessibilidade básica.

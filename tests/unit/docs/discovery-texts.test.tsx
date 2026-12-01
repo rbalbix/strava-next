@@ -30,7 +30,35 @@ function readmeLimitsSection(): string {
   return start >= 0 && end > start ? readme.slice(start, end) : '';
 }
 
+const usageAveragesExplanation =
+  'As médias são calculadas com os valores de km e horas registrados nas manutenções e nos serviços. O uso acumulado desde o último registro não entra na conta. Com apenas um registro, os dois valores ficam em branco.';
+
+function readmeUsageAveragesSection(): string {
+  const readme = fs.readFileSync(path.join(process.cwd(), 'Readme.md'), 'utf8');
+  const start = readme.indexOf('## 🚴 Médias de uso');
+  const end = readme.indexOf('## 📱 PWA', start);
+  return start >= 0 && end > start ? readme.slice(start, end) : '';
+}
+
+function helpUsageAveragesSection(container: HTMLElement): string {
+  const text = container.textContent ?? '';
+  const start = text.indexOf('Médias de uso');
+  const end = text.indexOf('Passo 4', start);
+  return start >= 0 && end > start ? text.slice(start, end) : '';
+}
+
 describe('textos de descoberta da unidade', () => {
+  it('mantém a explicação aprovada igual no README e em Como funciona', () => {
+    const { container, root } = renderIntoContainer(<HowItWorksContent />);
+    const help = helpUsageAveragesSection(container);
+    const readme = readmeUsageAveragesSection();
+
+    expect(help).toContain(usageAveragesExplanation);
+    expect(readme).toContain(usageAveragesExplanation);
+
+    act(() => root.unmount());
+  });
+
   it('explica as duas unidades, onde a escolha é feita e o que as horas contam', () => {
     const { container, root } = renderIntoContainer(<HowItWorksContent />);
     const section = helpLimitsSection(container);
