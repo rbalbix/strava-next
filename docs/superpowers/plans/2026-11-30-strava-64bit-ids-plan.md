@@ -3,8 +3,9 @@
 - **Data**: 30/11/2026 (v2 — atualizada após o incidente de webhook de 27/11/2026)
 - **Prazo Strava**: 01/06/2027 (ids de Activity/Athlete podem passar a ser 64-bit)
 - **Campo novo**: `id_str` em Activities/Athletes no REST (changelog 13/11/2026, já em produção);
-  `object_id_str`/`owner_id_str` no webhook (em produção desde ~27/11/2026 — **docs e changelog
-  do Strava continuam defasados**, verificado em 28/11/2026).
+  `object_id_str`/`owner_id_str` no webhook (em produção desde ~27/11/2026 — **docs do webhook
+  do Strava continuam defasados**, rechecado em 01/12/2026; o changelog REST documenta o `id_str`
+  desde 13/11/2026).
 - **Gate de qualidade**: `yarn validate` (lint + typecheck + testes + build).
 
 ## 1. Contexto do incidente (27/11/2026)
@@ -30,7 +31,7 @@ processamento** — eventos de update/create/delete ficaram perdidos na janela.
 | D2 | Normalização **lazy nas fronteiras** (opção A) + helper `sameStravaId` nas comparações — sem rebuild de cache | **confirmada (A)** |
 | D3 | Identidade canônica = `*_str` do webhook / `id_str` do REST; `String(number)` só como fallback; `String(Number(id))` só como reconciliação de legado | **confirmada** (substitui o alias arredondado da v1) |
 | D5 | Relaxar `.strict()` → `z.looseObject` + log de campos desconhecidos | **confirmada pelo incidente** |
-| D6 | Contratos Zod transicionais aceitando `string \| number` com `.transform(String)` | **confirmada** |
+| D6 | Contratos Zod transicionais aceitando `string \| number` com `.transform(String)` | **confirmada** — limpeza executada na F7: interior estrito (`StravaId`); fronteira do Strava permanece tolerante por design (docs do webhook seguem defasados) |
 | — | Corrigir bug latente `updateStatistics(strava, athlete.id)` em `src/pages/api/dashboard.ts:46` (usar o `athleteId` da sessão) | **confirmada — incluída na Fase 6** |
 
 Ponto de decisão v1 (1) — "esperar o Strava confirmar `object_id_str` no webhook" — **resolvido**:
@@ -201,30 +202,79 @@ o campo existe em produção.
         todos) — nada a remover, `--apply` não foi necessário. O cache `21516109` (sem
         token desde ago) não é auditável e ficou de fora.
 
-### Fase 7 — Rollout, monitoramento e limpeza (Abr–Mai/2027)
-- [ ] Janela de observação 2–4 semanas: `strava_id_unsafe_total`, 404 em `getStats`,
-      `webhook_validation_failed_total` zerados.
-- [ ] Remover fallbacks/casts e o `string | number` transitório (D6) após todos os consumidores.
-- [ ] Rechecagem documental: docs do webhook (hoje defasados), SDK `strava` (rfoel),
-      issue #211 do `strava-v3`.
-- **Aceite**: zero ids number nas bordas; métrica zerada por 30 dias.
+### Fase 7 — Rollout, monitoramento e limpeza *(executada em 01/12/2026; janela em curso)*
+
+- [x] **Rechecagem documental (01/12/2026)**:
+  - **Changelog REST** (`developers.strava.com/docs/changelog`): 13/11/2026 — "Add `id_str`
+    to Activities and Athletes" ✓ documentado. Nota adicional relevante (01/06/2026): a
+    base URL da API muda de `www.strava.com/api/v3` para `https://api-v3.strava.com`,
+    **disponível a partir de 04/01/2027** → novo item de vigilância, fora do escopo 64-bit.
+  - **Docs do webhook** (`developers.strava.com/docs/webhooks`): `object_id`/`owner_id`
+    seguem documentados só como "long integer"; `object_id_str`/`owner_id_str` **não são
+    citados** em nenhum lugar dos docs (o payload já os traz desde ~27/11/2026) → docs
+    continuam defasados → a união `number | string` do `WebhookIdSchema` é **postura
+    permanente de fronteira**, não transitória a remover — D6 se aplica só ao interior.
+  - **SDK `strava` (rfoel/strava)**: npm `latest` = **3.1.0** (06/10/2025, sem `id_str`);
+    o 4.0.0 (18/05/2026, rewrite com tipos gerados do OpenAPI) existe só no GitHub —
+    nunca publicado no npm → augmentação local `src/types/strava.d.ts` **permanece**
+    (vigiar publicação de versão regenerada pós-13/11/2026).
+  - **`node-strava/node-strava-v3` #211**: **aberta** (17/11/2026, bug, sem assignee/PR) —
+    referência do estado da comunidade; sem ação.
+- [x] **Limpeza D6 (01/12/2026)** — executada **antes do fecho da janela** de propósito:
+  o aperto é neutro em runtime (chaves idênticas ≤ 2^53, backfill comportamentalmente
+  equivalente) e a janela passa a observar o estado **final**.
+  - **Backfill de dados** (`scripts/backfill-activity-ids.mjs`, dry-run → `--apply`):
+    7 atletas, **4607 atividades + 1 relatório** convertidos `number → string`,
+    **0 inseguros** (> 2^53), totais/`lastUpdated` preservados, 8 backups em
+    `/tmp/opencode/strava-backfill/`. Cobriu também o cache `21516109` (sem token —
+    a conversão não depende da API do Strava).
+  - **Aperto de tipos**: `StravaIdInput` removido de todo o interior (`REDIS_KEYS`,
+    `strava-auth`, `activity`, `statistics`, `thresholds`, `unrecognized-codes`,
+    `noteCodes`, `session`, `strava-client`, `athlete`, `strava-sdk`, `webhook`,
+    `email`, contratos) — sobra `StravaIdInput` **só nas fronteiras**: definição +
+    `stravaIdOf`/`sameStravaId`, `updateActivityInArray` (wire REST) e
+    `WebhookIdSchema` (wire webhook).
+  - **Contratos**: `SaveTokensRequestSchema.athleteId` estrito (`z.string().regex`) —
+    cliente é nosso e faz deploy atômico, o number legado de bundle antigo é rejeitado;
+    `UnrecognizedCode.activityId` e `DashboardAthlete.id` → `StravaId`.
+  - **Testes da transição aposentados**: equivalência number×string das chaves (F2)
+    virou "chave legada sem aspas"; o teste de "formatos mistos" (F4) saiu — premissa
+    eliminada pelo backfill. `stravaApiId` (cast exigido pela tipagem do SDK 3.1.0) e os
+    helpers de fronteira (`stravaIdOf`, `webhookObjectId`/`OwnerId`, `sameStravaId`)
+    permanecem por design (D2=A) — 585 testes, `yarn validate` exit=0.
+- [~] **Janela de observação (iniciada ~28/11/2026; fecho previsto ≥ 31/12/2026)** —
+  baseline lido em **01/12/2026** direto do Redis de produção (`metrics:counter:*`;
+  o endpoint `/api/metrics` exige o `INTERNAL_API_TOKEN` de produção, indisponível
+  localmente):
+  - `strava_id_unsafe_total`: **chave ausente = 0** desde a instrumentação (F0);
+  - `webhook_validation_failed_total`: **168** (histórico do incidente de 27/11 —
+    contador cumulativo que não zera; a janela exige **delta 0**, i.e. seguir 168 no fecho);
+  - `webhook_events_total`: 3131 eventos (create 1701 / update 994 / delete 36) —
+    fluxo saudável;
+  - `getStats` 404: sem métrica dedicada — checar nos logs da Vercel no fecho.
+  **Fecho (F7b)**: reler os contadores em ≥ 31/12/2026 e assinar o aceite.
+- **Aceite**: zero ids number nas bordas ✓ (tipos + fronteiras); métrica zerada por 30
+  dias → pendente do fecho da janela (≥ 31/12/2026).
 
 ## 5. Cronograma
 
 | Janela | Fases |
 |---|---|
-| Dez/2026 | F0 (semana 1), F1 (semana 1–2), F2 início |
-| Jan–Fev/2027 | F2–F3 |
-| Mar/2027 | F4–F5 |
-| Abr/2027 | F6 + F7 início, janela de observação |
-| Mai/2027 | limpeza final — folga de 1 mês antes de 01/06/2027 |
+| 30/11/2026 | F0–F6 executadas (PRs #84, #85, #87, #88, #89, #90) |
+| 01/12/2026 | F7: rechecagem documental + limpeza D6 (backfill + aperto) |
+| Dez/2026 | janela de observação — fecho ≥ 31/12/2026 (F7b) |
+| Jan–Mai/2027 | folga; vigilância de publicações (SDK, docs, base URL 04/01/2027) até 01/06/2027 |
 
 ## 6. Riscos monitorados
 
 - **Novo campo no webhook** → mitigado pela Fase 1 (`looseObject` + log).
 - **Docs/changelog do Strava nunca atualizados** → Fase 1 aceita os dois formatos de id.
 - **SDK sem `id_str` publicado** → augmentação local removível quando o pacote publicar
-  (vigiar `rfoel/strava` e `node-strava/node-strava-v3` #211).
+  (vigiar `rfoel/strava` e `node-strava/node-strava-v3` #211). **Estado em 01/12/2026**:
+  npm `latest` = 3.1.0 (sem `id_str`); 4.0.0 só no GitHub (mai/2026, pré-`id_str`);
+  #211 aberta — augmentação permanece.
+- **Base URL da API mudando** → changelog 01/06/2026: `https://api-v3.strava.com`
+  disponível a partir de **04/01/2027** (fora do escopo 64-bit — vigiar).
 - **Eventos perdidos no incidente** → Fase 6 (reconciliação de deletes; updates/títulos são
   restaurados pelo sync full) — auditoria executada em 30/11/2026: **0 órfãs**.
 
@@ -259,4 +309,9 @@ o campo existe em produção.
       one-off (`scripts/audit-orphan-activities.mjs`) **executado em produção: 6
       atletas auditados, 0 atividades órfãs** (nada a remover; cache `21516109` sem
       token ficou de fora) — 586 testes, `yarn validate` exit=0
-- [ ] F7 (este plano)
+- [~] **F7a (01/12/2026)**: rechecagem documental + limpeza D6 executadas — backfill
+      (`scripts/backfill-activity-ids.mjs`: 4607 atividades + 1 relatório, 0 inseguros,
+      8 backups), aperto `StravaIdInput → StravaId` em todo o interior, contratos
+      estritos, testes da transição aposentados — 585 testes, `yarn validate` exit=0;
+      **janela de observação em curso** (baseline 01/12 no Redis de produção:
+      unsafe=0, validation_failed=168) — fecho ≥ 31/12/2026 (F7b)
