@@ -419,6 +419,7 @@ describe('/api/webhook integration', () => {
       'strava:auth:987',
       'strava:activities:987',
       'strava:statistics:987',
+      'strava:equipment-usage-averages:987',
       'strava:lock:refresh:987',
       'strava:unrecognized-codes:987',
       'strava:lock:statistics:987',
@@ -454,6 +455,7 @@ describe('/api/webhook integration', () => {
     // O apagar acontece DEPOIS da espera — nunca antes.
     expect(redisMock.del).toHaveBeenCalledWith(
       'strava:auth:987',
+      expect.any(String),
       expect.any(String),
       expect.any(String),
       expect.any(String),

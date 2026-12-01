@@ -689,6 +689,7 @@ async function handleAthleteEvent(event: StravaWebhookEvent, log: Logger) {
           REDIS_KEYS.auth(athleteId),
           REDIS_KEYS.activities(athleteId),
           REDIS_KEYS.statistics(athleteId),
+          REDIS_KEYS.equipmentUsageAverages(athleteId),
           REDIS_KEYS.refreshLock(athleteId),
           // D14: relatório de códigos não reconhecidos — dado derivado da
           // observação privada sai junto (LGPD).

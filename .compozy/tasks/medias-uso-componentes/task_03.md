@@ -1,5 +1,5 @@
 ---
-status: pending
+status: completed
 title: Manter o resumo sincronizado com o histórico de atividades
 type: backend
 complexity: high
@@ -32,10 +32,10 @@ Integrar o cálculo e o armazenamento ao fluxo existente que processa mudanças 
 </requirements>
 
 ## Subtasks
-- [ ] 3.1 Ligar o módulo puro ao fluxo de atualização das estatísticas após a escrita do histórico.
-- [ ] 3.2 Recalcular e gravar o resumo nas mudanças de inclusão, edição e remoção.
-- [ ] 3.3 Incluir a chave derivada no fluxo de exclusão dos dados do atleta.
-- [ ] 3.4 Cobrir sincronização, concorrência e exclusão nos testes do fluxo e do webhook.
+- [x] 3.1 Ligar o módulo puro ao fluxo de atualização das estatísticas após a escrita do histórico.
+- [x] 3.2 Recalcular e gravar o resumo nas mudanças de inclusão, edição e remoção.
+- [x] 3.3 Incluir a chave derivada no fluxo de exclusão dos dados do atleta.
+- [x] 3.4 Cobrir sincronização, concorrência e exclusão nos testes do fluxo e do webhook.
 
 ## Implementation Details
 
@@ -65,19 +65,19 @@ Consulte “Arquitetura do sistema”, “Modelo armazenado” e “Monitorament
 
 ## Tests
 - Unit tests:
-  - [ ] Uma inclusão grava um resumo baseado no histórico atualizado e em sua versão atual.
-  - [ ] Uma edição substitui o resumo anterior, sem manter valores da atividade antiga.
-  - [ ] Uma remoção recalcula o resumo sem a atividade removida.
-  - [ ] Duas atualizações do mesmo atleta são serializadas e não deixam uma versão antiga por último.
+  - [x] Uma inclusão grava um resumo baseado no histórico atualizado e em sua versão atual.
+  - [x] Uma edição substitui o resumo anterior, sem manter valores da atividade antiga.
+  - [x] Uma remoção recalcula o resumo sem a atividade removida.
+  - [x] Duas atualizações do mesmo atleta são serializadas e não deixam uma versão antiga por último.
 - Integration tests:
-  - [ ] Eventos de criação, edição e remoção no webhook atualizam a chave de médias após atualizar o histórico.
-  - [ ] Exclusão do atleta remove a chave de médias junto aos dados existentes.
-  - [ ] Uma reconstrução concorrente não recria a chave depois da exclusão do atleta.
+  - [x] Eventos de criação, edição e remoção no webhook atualizam a chave de médias após atualizar o histórico.
+  - [x] Exclusão do atleta remove a chave de médias junto aos dados existentes.
+  - [x] Uma reconstrução concorrente não recria a chave depois da exclusão do atleta.
 - Test coverage target: >=80%
 - All tests must pass
 
 ## Success Criteria
-- All tests passing
-- Test coverage >=80%
-- A chave sempre representa o histórico persistido mais recente após o processamento de mudanças.
-- A exclusão do atleta remove o resumo e impede sua recriação por trabalho concorrente.
+- [x] All tests passing
+- [x] Test coverage >=80%
+- [x] A chave sempre representa o histórico persistido mais recente após o processamento de mudanças.
+- [x] A exclusão do atleta remove o resumo e impede sua recriação por trabalho concorrente.

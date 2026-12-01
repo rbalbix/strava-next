@@ -1,5 +1,12 @@
 import { REDIS_KEYS } from '../config';
+import type { ActivityBase } from './activity';
+import { athleteStillExists } from './activity';
+import { getLogger } from './logger';
 import type { BikeUsageAverages } from './usage-averages';
+import {
+  buildUsageAverages,
+  type BikeReference,
+} from './usage-averages';
 import type { StravaId } from './strava-ids';
 import redis from './redis';
 
@@ -7,6 +14,22 @@ export type EquipmentUsageAveragesSnapshot = {
   lastUpdated: number;
   bikes: BikeUsageAverages[];
 };
+
+type StoredActivityHistory = {
+  lastUpdated: number;
+  activities: ActivityBase[];
+};
+
+function isStoredActivityHistory(
+  value: unknown,
+): value is StoredActivityHistory {
+  if (!value || typeof value !== 'object') return false;
+
+  const history = value as Partial<StoredActivityHistory>;
+  return (
+    isFiniteNumber(history.lastUpdated) && Array.isArray(history.activities)
+  );
+}
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -70,4 +93,39 @@ export async function saveEquipmentUsageAverages(
   snapshot: EquipmentUsageAveragesSnapshot,
 ): Promise<void> {
   await redis.set(REDIS_KEYS.equipmentUsageAverages(athleteId), snapshot);
+}
+
+/** Rebuilds and persists averages from one versioned activity-history read. */
+export async function rebuildEquipmentUsageAverages(
+  athleteId: StravaId,
+  bikes: BikeReference[],
+): Promise<EquipmentUsageAveragesSnapshot | null> {
+  const startedAt = Date.now();
+  const history = await redis.get<unknown>(REDIS_KEYS.activities(athleteId));
+  if (!isStoredActivityHistory(history)) return null;
+
+  const snapshot: EquipmentUsageAveragesSnapshot = {
+    lastUpdated: history.lastUpdated,
+    bikes: buildUsageAverages(history.activities, bikes),
+  };
+
+  if (!(await athleteStillExists(athleteId))) {
+    getLogger().info(
+      { athleteId },
+      'Equipment usage averages rebuild skipped — athlete no longer exists',
+    );
+    return null;
+  }
+
+  await saveEquipmentUsageAverages(athleteId, snapshot);
+  getLogger().info(
+    {
+      athleteId,
+      activitiesCount: history.activities.length,
+      bikesCount: bikes.length,
+      durationMs: Date.now() - startedAt,
+    },
+    'Equipment usage averages rebuilt from activity history',
+  );
+  return snapshot;
 }
