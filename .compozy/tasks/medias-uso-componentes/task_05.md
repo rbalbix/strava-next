@@ -23,7 +23,7 @@ Adicionar **Médias de uso** ao menu lateral e apresentar os dados em um modal c
 
 <requirements>
 - O item do menu autenticado DEVE abrir o modal e manter o comportamento de navegação responsiva existente.
-- Deve haver um card expansível por bicicleta, com tabela semântica de componentes/serviços e médias em km e horas.
+- Deve haver um card expansível por bicicleta, com tabela semântica de componentes/serviços, médias em km e horas e data do último registro em `dd/MM/yyyy`.
 - A busca DEVE ocorrer somente enquanto o modal estiver aberto.
 - Os controles de expansão DEVEM funcionar por toque e teclado, expor estado acessível e ter foco visível.
 - A tela DEVE apresentar carregamento, erro, ausência de registros e conteúdo disponível.

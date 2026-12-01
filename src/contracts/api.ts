@@ -16,6 +16,7 @@ export type EquipmentUsageAveragesResponse = {
       equipmentId: string;
       averageKm: number | null;
       averageHours: number | null;
+      lastRecordDate: string;
     }>;
   }>;
 };

@@ -52,7 +52,7 @@ Consulte “Endpoint” e “Modelo armazenado” na TechSpec. Use o wrapper aut
 ### Dependent Files
 - Serviço de resumo da tarefa 02 — lê e grava o resumo versionado.
 - Fluxo sincronizador da tarefa 03 — mantém o resumo atualizado após mudanças.
-- Componente do modal da tarefa 05 — consumirá a resposta do endpoint.
+- Componente do modal da tarefa 05 — consumirá a resposta do endpoint, incluindo a data local do último registro por equipamento.
 
 ### Related ADRs
 - [ADR-002: Reconstruir e servir médias a partir do histórico de atividades](adrs/adr-002.md) — define leitura sob demanda, reconstrução e identidade obtida da sessão.

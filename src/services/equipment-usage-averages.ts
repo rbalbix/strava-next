@@ -34,6 +34,7 @@ export function toEquipmentUsageAveragesResponse(
           equipment.averageMovingTime === null
             ? null
             : equipment.averageMovingTime / 3600,
+        lastRecordDate: equipment.lastRecordDate,
       })),
     })),
   };
@@ -83,7 +84,8 @@ function isEquipmentUsageAveragesSnapshot(
             Boolean(equipment) &&
             typeof equipment.equipmentId === 'string' &&
             isNullableFiniteNumber(equipment.averageDistance) &&
-            isNullableFiniteNumber(equipment.averageMovingTime),
+            isNullableFiniteNumber(equipment.averageMovingTime) &&
+            typeof equipment.lastRecordDate === 'string',
         ),
     )
   );

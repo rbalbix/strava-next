@@ -36,6 +36,7 @@ type UsageAverage = {
   equipmentId: string;
   averageDistance: number | null;
   averageMovingTime: number | null;
+  lastRecordDate: string;
 };
 
 function buildUsageAverages(
@@ -83,6 +84,7 @@ Adicionar `GET /api/app/equipment-usage-averages`.
 - Não aceitar `athleteId` na query ou no corpo; obtê-lo como `StravaId` string da sessão.
 - Preservar o `StravaId` string ao construir as chaves Redis; nunca converter o ID para `number`.
 - Retornar bicicletas, equipamentos/serviços e médias em km e horas.
+- Incluir a data local do registro mais recente de cada componente/serviço; a interface a apresenta em `dd/MM/yyyy` sob a coluna “Último”.
 - Retornar `401` sem sessão, `405` para métodos não permitidos e `500` em falha interna.
 - Não enviar notas privadas, conteúdo das atividades ou outros dados que a interface não precisa.
 
@@ -94,7 +96,7 @@ Referências: [Next.js Pages Router API Routes](https://nextjs.org/docs/pages/bu
 - Adicionar um item no sidebar autenticado que abre **Médias de uso**.
 - Buscar dados somente enquanto o modal estiver aberto, usando uma chave SWR condicional.
 - Mostrar estados de carregamento, erro, ausência de registros e conteúdo disponível.
-- Usar botão de expansão com estado acessível e tabela semântica. Em telas estreitas, adaptar as linhas para manter cada valor associado ao seu rótulo e unidade.
+- Usar botão de expansão com estado acessível e tabela semântica com componente, médias em km e horas, e data do último registro. Em telas estreitas, adaptar as linhas para manter cada valor associado ao seu rótulo e unidade.
 - Formatar km e horas com os utilitários de número e tempo existentes.
 
 ### Documentação

@@ -28,7 +28,7 @@ Adicionar ao menu lateral o item **Médias de uso**, que abre o modal correspond
 
 ### Cards expansíveis por bicicleta
 
-Exibir um card expansível para cada bicicleta no modal. Ao abrir um card, mostrar uma tabela semântica com os componentes e serviços registrados para aquela bicicleta e suas médias em quilômetros e horas de pedalada. Em telas estreitas, adaptar a tabela mantendo os rótulos e as unidades claros.
+Exibir um card expansível para cada bicicleta no modal. Ao abrir um card, mostrar uma tabela semântica com os componentes e serviços registrados para aquela bicicleta, suas médias em quilômetros e horas de pedalada e a data do registro mais recente na coluna “Último”, formatada como `dd/MM/yyyy`. Em telas estreitas, adaptar a tabela mantendo os rótulos e as unidades claros.
 
 ### Valores médios
 

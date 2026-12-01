@@ -40,7 +40,12 @@ describe('apiClient', () => {
           gearId: 'bikeA',
           gearName: 'Bike A',
           equipments: [
-            { equipmentId: 'chain', averageKm: 400, averageHours: 20 },
+            {
+              equipmentId: 'chain',
+              averageKm: 400,
+              averageHours: 20,
+              lastRecordDate: '2026-01-02',
+            },
           ],
         },
       ],

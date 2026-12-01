@@ -17,9 +17,24 @@ const bikeResponse = {
       gearId: 'bike-1',
       gearName: 'Bicicleta urbana',
       equipments: [
-        { equipmentId: 'chain', averageKm: 1234.5, averageHours: 62.25 },
-        { equipmentId: 'lub', averageKm: null, averageHours: null },
-        { equipmentId: 'unknown-equipment', averageKm: 3, averageHours: 4 },
+        {
+          equipmentId: 'chain',
+          averageKm: 1234.5,
+          averageHours: 62.25,
+          lastRecordDate: '2026-01-04T00:00:00Z',
+        },
+        {
+          equipmentId: 'lub',
+          averageKm: null,
+          averageHours: null,
+          lastRecordDate: '2026-01-02',
+        },
+        {
+          equipmentId: 'unknown-equipment',
+          averageKm: 3,
+          averageHours: 4,
+          lastRecordDate: '2026-01-01',
+        },
       ],
     },
     { gearId: 'bike-2', gearName: 'Bicicleta de trilha', equipments: [] },
@@ -75,8 +90,10 @@ describe('EquipmentUsageAveragesModal', () => {
     expect(screen.getByText('unknown-equipment')).toBeTruthy();
     expect(screen.getByText('1.234,50')).toBeTruthy();
     expect(screen.getByText('62,25')).toBeTruthy();
+    expect(screen.getByText('04/01/2026')).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'Média (km)' })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'Média (h)' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Último' })).toBeTruthy();
     expect(
       screen.getByText(
         'As médias são calculadas com os valores de km e horas acumulados para o equipamento. As médias dos equipamentos que possuem apenas uma manutenção ficarão em branco.',

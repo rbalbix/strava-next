@@ -11,6 +11,7 @@ export type UsageAverage = {
   equipmentId: string;
   averageDistance: number | null;
   averageMovingTime: number | null;
+  lastRecordDate: string;
 };
 
 export type BikeUsageAverages = {
@@ -27,6 +28,7 @@ type ActivityPrefix = {
 type UsagePeriods = {
   distances: number[];
   movingTimes: number[];
+  lastRecordDate: string;
 };
 
 const RELATED_EQUIPMENT_SUPPRESSIONS: ReadonlyArray<
@@ -146,11 +148,14 @@ export function buildUsageAverages(
         const periods = periodsByEquipment.get(equipmentId) ?? {
           distances: [],
           movingTimes: [],
+          lastRecordDate: bikeActivities[activityIndex].start_date_local,
         };
         periods.distances.push(intervalEnd.distance - priorPrefix.distance);
         periods.movingTimes.push(
           intervalEnd.movingTime - priorPrefix.movingTime,
         );
+        periods.lastRecordDate =
+          bikeActivities[activityIndex].start_date_local;
         periodsByEquipment.set(equipmentId, periods);
 
         previousEventIndex.set(equipmentId, eventIndex);
@@ -166,6 +171,7 @@ export function buildUsageAverages(
           equipmentId: equipment.id,
           averageDistance: average(periods.distances),
           averageMovingTime: average(periods.movingTimes),
+          lastRecordDate: periods.lastRecordDate,
         },
       ];
     });

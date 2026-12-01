@@ -58,6 +58,7 @@ describe('usage averages domain integration', () => {
             equipmentId: 'chain',
             averageDistance: 5_500,
             averageMovingTime: 330,
+            lastRecordDate: '2026-01-04T08:00:00Z',
           },
         ],
       },

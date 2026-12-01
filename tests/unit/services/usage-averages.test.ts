@@ -39,6 +39,7 @@ describe('buildUsageAverages', () => {
         equipmentId: 'chain',
         averageDistance: 55_000,
         averageMovingTime: 5_500,
+        lastRecordDate: '2026-01-04',
       },
     ]);
   });
@@ -60,6 +61,7 @@ describe('buildUsageAverages', () => {
       equipmentId: 'chain',
       averageDistance: 47_750,
       averageMovingTime: 4_775,
+      lastRecordDate: '2026-01-05',
     });
   });
 
@@ -73,6 +75,7 @@ describe('buildUsageAverages', () => {
       equipmentId: 'chain',
       averageDistance: null,
       averageMovingTime: null,
+      lastRecordDate: '2026-01-01',
     });
   });
 
@@ -96,15 +99,30 @@ describe('buildUsageAverages', () => {
         gearId: 'bike-1',
         gearName: 'Bike One',
         equipments: [
-          { equipmentId: 'lub', averageDistance: null, averageMovingTime: null },
-          { equipmentId: 'chain', averageDistance: 2_000, averageMovingTime: 200 },
+          {
+            equipmentId: 'lub',
+            averageDistance: null,
+            averageMovingTime: null,
+            lastRecordDate: '2026-01-02',
+          },
+          {
+            equipmentId: 'chain',
+            averageDistance: 2_000,
+            averageMovingTime: 200,
+            lastRecordDate: '2026-01-02',
+          },
         ],
       },
       {
         gearId: 'bike-2',
         gearName: 'Bike Two',
         equipments: [
-          { equipmentId: 'lub', averageDistance: 10_000, averageMovingTime: 1_000 },
+          {
+            equipmentId: 'lub',
+            averageDistance: 10_000,
+            averageMovingTime: 1_000,
+            lastRecordDate: '2026-01-02',
+          },
         ],
       },
       { gearId: 'bike-3', gearName: 'Bike Three', equipments: [] },
@@ -136,7 +154,12 @@ describe('buildUsageAverages', () => {
     );
 
     expect(result[0].equipments).toEqual([
-      { equipmentId: 'brakes', averageDistance: null, averageMovingTime: null },
+      {
+        equipmentId: 'brakes',
+        averageDistance: null,
+        averageMovingTime: null,
+        lastRecordDate: '2026-01-03',
+      },
     ]);
   });
 
@@ -154,11 +177,17 @@ describe('buildUsageAverages', () => {
     );
 
     expect(result[0].equipments).toEqual([
-      { equipmentId: 'brakes', averageDistance: null, averageMovingTime: null },
+      {
+        equipmentId: 'brakes',
+        averageDistance: null,
+        averageMovingTime: null,
+        lastRecordDate: '2026-01-02',
+      },
       {
         equipmentId: 'frontbrake',
         averageDistance: 70_000,
         averageMovingTime: 7_000,
+        lastRecordDate: '2026-01-06',
       },
     ]);
   });

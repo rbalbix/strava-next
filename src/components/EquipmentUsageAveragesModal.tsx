@@ -1,13 +1,16 @@
 import { useContext, useState } from 'react';
 import useSWR from 'swr';
+import { parseISO } from 'date-fns';
 import { FaChartLine } from 'react-icons/fa';
 import { MdClose, MdExpandLess, MdExpandMore } from 'react-icons/md';
 import type { EquipmentUsageAveragesResponse } from '../contracts/api';
 import { apiClient } from '../lib/apiClient';
 import { AuthContext } from '../contexts/AuthContext';
 import { orderedEquipments } from '../services/equipment';
-import { formatNumber } from '../utils/format';
+import { formatDate, formatNumber } from '../utils/format';
 import styles from '../styles/components/EquipmentUsageAveragesModal.module.css';
+
+const ISO_ZULU_RE = /Z$/;
 
 function getEquipmentName(equipmentId: string): string {
   return (
@@ -18,6 +21,10 @@ function getEquipmentName(equipmentId: string): string {
 
 function formatAverage(value: number | null): string {
   return value === null ? '' : formatNumber(value);
+}
+
+function formatLastRecordDate(value: string): string {
+  return formatDate(parseISO(value.replace(ISO_ZULU_RE, '')));
 }
 
 export default function EquipmentUsageAveragesModal() {
@@ -108,6 +115,7 @@ export default function EquipmentUsageAveragesModal() {
                               <th scope='col'>Componente</th>
                               <th scope='col'>Média (km)</th>
                               <th scope='col'>Média (h)</th>
+                              <th scope='col'>Último</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -133,6 +141,9 @@ export default function EquipmentUsageAveragesModal() {
                                   }
                                 >
                                   {formatAverage(equipment.averageHours)}
+                                </td>
+                                <td>
+                                  {formatLastRecordDate(equipment.lastRecordDate)}
                                 </td>
                               </tr>
                             ))}
