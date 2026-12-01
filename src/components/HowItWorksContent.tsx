@@ -205,6 +205,18 @@ export default function HowItWorksContent({
         componentes e serviços de cada bicicleta, com os valores em quilômetros
         e horas de pedalagem.
       </div>
+      <div className={styles.screen}>
+        <Image
+          src='/images/usage-averages.png'
+          alt='Modal Médias de uso com as médias de cada componente em quilômetros e horas'
+          width={320}
+          height={400}
+          loading='lazy'
+          placeholder='blur'
+          blurDataURL={BLUR_DATA_URL}
+          sizes='(max-width: 480px) 90vw, 320px'
+        />
+      </div>
       <p>
         As médias são calculadas com os valores de km e horas acumulados para o
         equipamento. As médias dos equipamentos que possuem apenas uma

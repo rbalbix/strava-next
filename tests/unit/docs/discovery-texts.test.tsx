@@ -91,6 +91,33 @@ describe('textos de descoberta da unidade', () => {
     act(() => root.unmount());
   });
 
+  it('mostra a captura da modal de médias de uso na seção correspondente', () => {
+    const { container, root } = renderIntoContainer(<HowItWorksContent />);
+    const heading = Array.from(container.querySelectorAll('h3')).find(
+      (el) => el.textContent === 'Médias de uso',
+    );
+    expect(heading).toBeTruthy();
+
+    // Imagens entre o heading da seção e o próximo heading de passo.
+    const sectionImages: HTMLImageElement[] = [];
+    for (
+      let el = heading?.nextElementSibling;
+      el;
+      el = el.nextElementSibling
+    ) {
+      if (el.tagName === 'H2') break;
+      sectionImages.push(...el.querySelectorAll('img'));
+    }
+
+    expect(
+      sectionImages.some((img) =>
+        img.getAttribute('src')?.includes('usage-averages.png'),
+      ),
+    ).toBe(true);
+
+    act(() => root.unmount());
+  });
+
   it('descreve o step como incremento das setas, sem prometer rejeição', () => {
     const { container, root } = renderIntoContainer(<HowItWorksContent />);
 
