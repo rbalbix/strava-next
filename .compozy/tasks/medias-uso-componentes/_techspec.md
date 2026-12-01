@@ -101,7 +101,7 @@ Referências: [Next.js Pages Router API Routes](https://nextjs.org/docs/pages/bu
 
 Repetir a frase aprovada na tela, no README e na página **Como funciona**:
 
-> As médias são calculadas com os valores de km e horas registrados nas manutenções e nos serviços. O uso acumulado desde o último registro não entra na conta. Com apenas um registro, os dois valores ficam em branco.
+> As médias são calculadas com os valores de km e horas acumulados para o equipamento. As médias dos equipamentos que possuem apenas uma manutenção ficarão em branco.
 
 ## Análise de impacto
 

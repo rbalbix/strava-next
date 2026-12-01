@@ -31,7 +31,7 @@ function readmeLimitsSection(): string {
 }
 
 const usageAveragesExplanation =
-  'As médias são calculadas com os valores de km e horas registrados nas manutenções e nos serviços. O uso acumulado desde o último registro não entra na conta. Com apenas um registro, os dois valores ficam em branco.';
+  'As médias são calculadas com os valores de km e horas acumulados para o equipamento. As médias dos equipamentos que possuem apenas uma manutenção ficarão em branco.';
 
 function readmeUsageAveragesSection(): string {
   const readme = fs.readFileSync(path.join(process.cwd(), 'Readme.md'), 'utf8');

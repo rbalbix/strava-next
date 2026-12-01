@@ -40,7 +40,7 @@ Explicar o cálculo no README e na página **Como funciona**, usando a mesma fra
 
 Consulte “Documentação”, “Estratégia de validação” e “Monitoramento e observabilidade” na TechSpec. A frase a reproduzir é:
 
-> As médias são calculadas com os valores de km e horas registrados nas manutenções e nos serviços. O uso acumulado desde o último registro não entra na conta. Com apenas um registro, os dois valores ficam em branco.
+> As médias são calculadas com os valores de km e horas acumulados para o equipamento. As médias dos equipamentos que possuem apenas uma manutenção ficarão em branco.
 
 ### Relevant Files
 - `Readme.md` — documentação principal do produto.
