@@ -32,7 +32,7 @@ describe('session service (D6/PR 2)', () => {
     it('gera um token opaco e grava o registro com TTL de 30 dias', async () => {
       mockedRedis.setex.mockResolvedValueOnce('OK');
 
-      const token = await createStravaSession(4242);
+      const token = await createStravaSession('4242');
 
       // 32 bytes em hex = 64 caracteres — 256 bits de entropia.
       expect(token).toMatch(/^[0-9a-f]{64}$/);
@@ -47,8 +47,8 @@ describe('session service (D6/PR 2)', () => {
     it('gera tokens distintos a cada chamada (nunca reutiliza)', async () => {
       mockedRedis.setex.mockResolvedValue('OK');
 
-      const first = await createStravaSession(1);
-      const second = await createStravaSession(1);
+      const first = await createStravaSession('1');
+      const second = await createStravaSession('1');
 
       expect(first).not.toBe(second);
       expect(mockedRedis.setex).toHaveBeenCalledTimes(2);

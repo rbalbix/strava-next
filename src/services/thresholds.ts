@@ -1,6 +1,6 @@
 export type { EquipmentThresholds } from '../contracts/api';
 import type { EquipmentThresholds, ThresholdEntry } from '../contracts/api';
-import type { StravaIdInput } from './strava-ids';
+import type { StravaId } from './strava-ids';
 import redis from './redis';
 import { REDIS_KEYS } from '../config/index';
 
@@ -49,13 +49,12 @@ function validateThresholdEntry(entry: ThresholdEntry): void {
 }
 
 export async function getEquipmentThresholds(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
 ): Promise<EquipmentThresholds> {
-  // Sanidade do id (D6 transitório): aceita o number legado e a forma
-  // string canônica. `String` + regex validam sem arredondar — e
-  // `Number.isFinite` sozinho rejeitaria a string válida ('123').
-  const athleteIdText = String(athleteId);
-  if (!/^\d+$/.test(athleteIdText) || Number(athleteIdText) <= 0) {
+  // Sanidade do id (Fase 7): `StravaId` é string canônica — a regex
+  // valida o formato decimal sem arredondar e rejeita vazio/zero/lixo
+  // (`Number.isFinite` sozinho rejeitaria a string válida '123').
+  if (!/^\d+$/.test(athleteId) || Number(athleteId) <= 0) {
     throw new Error('athleteId must be a positive number');
   }
 
@@ -66,16 +65,14 @@ export async function getEquipmentThresholds(
 }
 
 export async function saveEquipmentThreshold(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   gearId: string,
   equipmentId: string,
   entry: ThresholdEntry,
 ): Promise<EquipmentThresholds> {
-  // Sanidade do id (D6 transitório): aceita o number legado e a forma
-  // string canônica. `String` + regex validam sem arredondar — e
-  // `Number.isFinite` sozinho rejeitaria a string válida ('123').
-  const athleteIdText = String(athleteId);
-  if (!/^\d+$/.test(athleteIdText) || Number(athleteIdText) <= 0) {
+  // Sanidade do id (Fase 7): `StravaId` é string canônica — a regex
+  // valida o formato decimal sem arredondar e rejeita vazio/zero/lixo.
+  if (!/^\d+$/.test(athleteId) || Number(athleteId) <= 0) {
     throw new Error('athleteId must be a positive number');
   }
 

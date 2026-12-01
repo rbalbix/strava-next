@@ -143,7 +143,7 @@ describe('respondIfSessionMissing', () => {
 
     const handled = respondIfSessionMissing(
       res,
-      new StravaSessionNotFoundError(777),
+      new StravaSessionNotFoundError('777'),
     );
 
     expect(handled).toBe(true);

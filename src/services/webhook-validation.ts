@@ -7,10 +7,12 @@ const ObjectTypeSchema = z.enum(['activity', 'athlete']);
 
 const UpdatesSchema = z.record(z.string(), z.unknown()).optional();
 
-// Id Strava em qualquer formato aceito: documentado como `long integer`
-// (number) e, desde 27/11/2026, acompanhado da forma exata `*_str`. Aceitar
-// os dois formatos (inclusive o number virar string no futuro) é o que
-// impede que uma mudança de formato repita o incidente de 400 de 27/11.
+// Id Strava em qualquer formato aceito — fronteira PERMANENTE do wire, não
+// transitória (rechecagem F7 em 01/12/2026: os docs do webhook ainda
+// documentam só `long integer` e nem citam `object_id_str`/`owner_id_str`,
+// embora o payload já os traga desde 27/11/2026). Aceitar os dois formatos
+// (inclusive o number virar string no futuro) é o que impede que uma
+// mudança de formato repita o incidente de 400 de 27/11.
 const WebhookIdSchema = z.union([
   z.number().int().positive(),
   z.string().regex(/^\d+$/, 'must be a numeric string'),

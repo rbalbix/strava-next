@@ -29,7 +29,7 @@ describe('thresholds service', () => {
   it('returns an empty object when no thresholds exist', async () => {
     mockGet.mockResolvedValue(undefined);
 
-    const result = await thresholds.getEquipmentThresholds(123);
+    const result = await thresholds.getEquipmentThresholds('123');
 
     expect(mockGet).toHaveBeenCalledWith('strava:equipment-thresholds:123');
     expect(result).toEqual({});
@@ -39,7 +39,7 @@ describe('thresholds service', () => {
     const stored: StoredThresholds = { bikeA: { chain: 120 } };
     mockGet.mockResolvedValue(stored);
 
-    const result = await thresholds.getEquipmentThresholds(123);
+    const result = await thresholds.getEquipmentThresholds('123');
 
     expect(result).toEqual({ bikeA: { chain: { value: 120, unit: 'km' } } });
   });
@@ -50,7 +50,7 @@ describe('thresholds service', () => {
     };
     mockGet.mockResolvedValue(stored);
 
-    const result = await thresholds.getEquipmentThresholds(123);
+    const result = await thresholds.getEquipmentThresholds('123');
 
     expect(result).toEqual({
       bikeA: {
@@ -64,7 +64,7 @@ describe('thresholds service', () => {
     mockGet.mockResolvedValue(undefined);
     mockSet.mockResolvedValue('OK');
 
-    const result = await thresholds.saveEquipmentThreshold(123, 'bikeA', 'chain', {
+    const result = await thresholds.saveEquipmentThreshold('123', 'bikeA', 'chain', {
       value: 120,
       unit: 'km',
     });
@@ -81,7 +81,7 @@ describe('thresholds service', () => {
     mockGet.mockResolvedValue(stored);
     mockSet.mockResolvedValue('OK');
 
-    const result = await thresholds.saveEquipmentThreshold(123, 'bikeA', 'chain', {
+    const result = await thresholds.saveEquipmentThreshold('123', 'bikeA', 'chain', {
       value: 130,
       unit: 'km',
     });
@@ -100,7 +100,7 @@ describe('thresholds service', () => {
 
   it('throws when thresholdKm is negative', async () => {
     await expect(
-      thresholds.saveEquipmentThreshold(123, 'bikeA', 'chain', {
+      thresholds.saveEquipmentThreshold('123', 'bikeA', 'chain', {
         value: -10,
         unit: 'km',
       }),
@@ -109,14 +109,14 @@ describe('thresholds service', () => {
 
   it('throws when the threshold value is not a number', async () => {
     await expect(
-      thresholds.saveEquipmentThreshold(123, 'bikeA', 'chain', {
+      thresholds.saveEquipmentThreshold('123', 'bikeA', 'chain', {
         value: Number.NaN,
         unit: 'km',
       }),
     ).rejects.toThrow('thresholdKm must be a number');
 
     await expect(
-      thresholds.saveEquipmentThreshold(123, 'bikeA', 'chain', {
+      thresholds.saveEquipmentThreshold('123', 'bikeA', 'chain', {
         value: '100' as unknown as number,
         unit: 'km',
       }),
@@ -125,7 +125,7 @@ describe('thresholds service', () => {
 
   it('throws when the unit is not km or h', async () => {
     await expect(
-      thresholds.saveEquipmentThreshold(123, 'bikeA', 'chain', {
+      thresholds.saveEquipmentThreshold('123', 'bikeA', 'chain', {
         value: 100,
         unit: 'minutos' as 'km',
       }),
@@ -134,7 +134,7 @@ describe('thresholds service', () => {
 
   it('throws when gearId is missing', async () => {
     await expect(
-      thresholds.saveEquipmentThreshold(123, '   ', 'chain', {
+      thresholds.saveEquipmentThreshold('123', '   ', 'chain', {
         value: 100,
         unit: 'km',
       }),
@@ -143,7 +143,7 @@ describe('thresholds service', () => {
 
   it('throws when equipmentId is missing', async () => {
     await expect(
-      thresholds.saveEquipmentThreshold(123, 'bikeA', '', {
+      thresholds.saveEquipmentThreshold('123', 'bikeA', '', {
         value: 100,
         unit: 'km',
       }),
@@ -151,12 +151,12 @@ describe('thresholds service', () => {
   });
 
   it('throws when athleteId is invalid', async () => {
-    await expect(thresholds.getEquipmentThresholds(0)).rejects.toThrow(
+    await expect(thresholds.getEquipmentThresholds('0')).rejects.toThrow(
       'athleteId must be a positive number',
     );
 
     await expect(
-      thresholds.saveEquipmentThreshold(0, 'bikeA', 'chain', {
+      thresholds.saveEquipmentThreshold('0', 'bikeA', 'chain', {
         value: 100,
         unit: 'km',
       }),

@@ -1,7 +1,7 @@
 import type { ActivityBase } from './activity';
 import type { UnrecognizedCode } from '../contracts/api';
 import { EquipmentSynonyms, Equipments } from './equipment';
-import type { StravaIdInput } from './strava-ids';
+import type { StravaId } from './strava-ids';
 
 // D14 — varredura tolerante das observações privadas (nota do design
 // 2026-11-11): o registro em si passou a ser case-insensitive + sinônimos PT
@@ -10,9 +10,9 @@ import type { StravaIdInput } from './strava-ids';
 // código — só esses viram caso de banner. Puro: sem redis, sem rede.
 
 export type RawUnresolvedCase = {
-  // União (Fase 4): `ActivityBase.id` pode ser o `number` legado do cache
-  // ou a `string` nova — `UnrecognizedCode.activityId` já aceita os dois.
-  activityId: StravaIdInput;
+  // `StravaId` (Fase 7): o backfill converteu o cache legado e
+  // `UnrecognizedCode.activityId` é string canônica de ponta a ponta.
+  activityId: StravaId;
   gearId: string;
   startDate: string;
   word: string;

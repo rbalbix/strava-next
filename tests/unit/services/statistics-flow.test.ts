@@ -211,7 +211,7 @@ describe('statistics flow service', () => {
         getGearsImpl: vi.fn().mockReturnValue([]),
       });
 
-      await updateStatistics({} as any, 123);
+      await updateStatistics({} as any, '123');
 
       expect(getAthlete).toHaveBeenCalled();
       expect(getActivities).toHaveBeenCalledWith(
@@ -275,7 +275,7 @@ describe('statistics flow service', () => {
       getGearsImpl: vi.fn().mockReturnValue([{ id: 'bike-1', name: 'Bike' }]),
     });
 
-    await updateStatistics({} as any, 123);
+    await updateStatistics({} as any, '123');
 
     const statisticsWrite = saveRemote.mock.calls.find(
       ([key]) => key === 'strava:statistics:123',
@@ -302,7 +302,7 @@ describe('statistics flow service', () => {
     const { updateStatistics, getAthlete, getActivities, processActivities } =
       await loadStatisticsModule({ remoteGetImpl });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
     expect(getAthlete).not.toHaveBeenCalled();
@@ -345,7 +345,7 @@ describe('statistics flow service', () => {
       getGearsImpl: vi.fn().mockReturnValue([{ id: 'bike-1', name: 'Bike' }]),
     });
 
-    await updateStatistics({} as any, 123);
+    await updateStatistics({} as any, '123');
 
     expect(getAthlete).toHaveBeenCalled();
     expect(getActivities).toHaveBeenCalledWith(
@@ -380,7 +380,7 @@ describe('statistics flow service', () => {
       getGearsImpl: vi.fn().mockReturnValue([{ id: 'bike-1', name: 'Bike' }]),
     });
 
-    await updateStatistics({} as any, 123, { forceRecompute: true });
+    await updateStatistics({} as any, '123', { forceRecompute: true });
 
     expect(getAthlete).toHaveBeenCalled();
     expect(getActivities).toHaveBeenCalledWith(
@@ -427,7 +427,7 @@ describe('statistics flow service', () => {
       saveRemoteImpl,
     });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(getActivities).toHaveBeenCalledWith(
       expect.any(Object),
@@ -435,7 +435,7 @@ describe('statistics flow service', () => {
       null,
       null,
     );
-    expect(processActivities).toHaveBeenCalledWith(123, activities);
+    expect(processActivities).toHaveBeenCalledWith('123', activities);
     expect(saveRemote).toHaveBeenCalledTimes(1);
     expect(getAthlete).toHaveBeenCalledTimes(2);
     expect(result).toHaveLength(1);
@@ -491,7 +491,7 @@ describe('statistics flow service', () => {
         saveRemoteImpl: vi.fn().mockResolvedValue({ success: true }),
       });
 
-    await updateStatistics({} as any, 123);
+    await updateStatistics({} as any, '123');
 
     expect(getActivities).toHaveBeenCalledWith(
       expect.any(Object),
@@ -499,7 +499,7 @@ describe('statistics flow service', () => {
       null,
       1700000000,
     );
-    expect(processActivities).toHaveBeenCalledWith(123, [...incoming, ...existing]);
+    expect(processActivities).toHaveBeenCalledWith('123', [...incoming, ...existing]);
   });
 
   it('updateStatistics keeps a webhook write made during the fetch (no lost update)', async () => {
@@ -563,7 +563,7 @@ describe('statistics flow service', () => {
         },
       });
 
-    await updateStatistics({} as any, 123);
+    await updateStatistics({} as any, '123');
 
     expect(getActivities).toHaveBeenCalledWith(
       expect.any(Object),
@@ -584,7 +584,7 @@ describe('statistics flow service', () => {
     // 0 conflitos ganhos pelo delta, 0 removidas.
     expect(logger.info).toHaveBeenCalledWith(
       expect.objectContaining({
-        athleteId: 123,
+        athleteId: '123',
         added: 1,
         keptFromBase: 1,
         deltaWins: 0,
@@ -620,12 +620,12 @@ describe('statistics flow service', () => {
       },
     );
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([]);
     expect(saveRemote).not.toHaveBeenCalled(); // statistics não recriada
     expect(logger.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ athleteId: 123 }),
+      expect.objectContaining({ athleteId: '123' }),
       expect.stringContaining('atleta sem auth'),
     );
   });
@@ -636,7 +636,7 @@ describe('statistics flow service', () => {
         athleteStillExistsImpl: async () => false,
       });
 
-    const result = await processStatistics({} as any, 123, [] as any);
+    const result = await processStatistics({} as any, '123', [] as any);
 
     expect(result).toEqual([]);
     expect(saveRemote).not.toHaveBeenCalled();
@@ -661,7 +661,7 @@ describe('statistics flow service', () => {
         athleteStillExistsImpl: async () => false,
       });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     // Cache válido continua sendo servido (backfill é best-effort)…
     expect(result).toEqual([{ id: 'old' }]);
@@ -718,7 +718,7 @@ describe('statistics flow service', () => {
         saveRemoteImpl: vi.fn().mockResolvedValue({ success: true }),
       });
 
-    await updateStatistics({} as any, 123);
+    await updateStatistics({} as any, '123');
 
     expect(getActivities).toHaveBeenCalledWith(
       expect.any(Object),
@@ -726,7 +726,7 @@ describe('statistics flow service', () => {
       null,
       null,
     );
-    expect(processActivities).toHaveBeenCalledWith(123, rebuilt);
+    expect(processActivities).toHaveBeenCalledWith('123', rebuilt);
   });
 
   it('processStatistics throws when saveRemote fails', async () => {
@@ -745,7 +745,7 @@ describe('statistics flow service', () => {
     await expect(
       processStatistics(
         {} as any,
-        123,
+        '123',
         [
           {
             id: 1,
@@ -769,7 +769,7 @@ describe('statistics flow service', () => {
     const remoteGetImpl = vi.fn().mockRejectedValue(new Error('remote down'));
     const { updateStatistics, logger } = await loadStatisticsModule({ remoteGetImpl });
 
-    await expect(updateStatistics({} as any, 55)).rejects.toThrow('remote down');
+    await expect(updateStatistics({} as any, '55')).rejects.toThrow('remote down');
     expect(logger.error).toHaveBeenCalledTimes(1);
   });
 
@@ -804,12 +804,12 @@ describe('statistics flow service', () => {
         getGearsImpl: vi.fn().mockReturnValue([{ id: 'bike-1', name: 'Bike' }]),
       });
 
-    const result = await processStatistics({} as any, 123, [
+    const result = await processStatistics({} as any, '123', [
       plainActivity,
     ] as any);
 
     expect(result).toHaveLength(1);
-    expect(saveUnrecognizedCodes).toHaveBeenCalledWith(123, []);
+    expect(saveUnrecognizedCodes).toHaveBeenCalledWith('123', []);
     expect(getGears).toHaveBeenCalled();
   });
 
@@ -823,7 +823,7 @@ describe('statistics flow service', () => {
       saveUnrecognizedCodesImpl,
     });
 
-    const result = await processStatistics({} as any, 123, [
+    const result = await processStatistics({} as any, '123', [
       plainActivity,
     ] as any);
 
@@ -843,7 +843,7 @@ describe('statistics flow service', () => {
       });
 
     await expect(
-      processStatistics({} as any, 123, [plainActivity] as any),
+      processStatistics({} as any, '123', [plainActivity] as any),
     ).rejects.toThrow('Erro ao processar estatísticas para 123');
     expect(saveUnrecognizedCodes).not.toHaveBeenCalled();
   });
@@ -855,7 +855,7 @@ describe('statistics flow service', () => {
         getUnrecognizedCodesImpl: vi.fn().mockResolvedValue([]),
       });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
     expect(saveUnrecognizedCodes).not.toHaveBeenCalled();
@@ -868,12 +868,12 @@ describe('statistics flow service', () => {
         remoteGetImpl: alignedCacheRemoteGet([{ id: 1 }]),
       });
 
-    await updateStatistics({} as any, 123);
+    await updateStatistics({} as any, '123');
 
     // P2/A2: o backfill roda em background — espera o comportamento eventual
     // em vez de assumir que ele completou junto com o retorno.
     await vi.waitFor(() =>
-      expect(saveUnrecognizedCodes).toHaveBeenCalledWith(123, []),
+      expect(saveUnrecognizedCodes).toHaveBeenCalledWith('123', []),
     );
     expect(getAthlete).not.toHaveBeenCalled();
   });
@@ -895,12 +895,12 @@ describe('statistics flow service', () => {
         getGearsImpl: vi.fn().mockReturnValue([{ id: 'bike-1', name: 'Bike A' }]),
       });
 
-    await updateStatistics({} as any, 123);
+    await updateStatistics({} as any, '123');
 
     // P2/A2: backfill em background — asserções positivas esperam ele rodar.
     await vi.waitFor(() => {
       expect(getAthlete).toHaveBeenCalledTimes(1);
-      expect(saveUnrecognizedCodes).toHaveBeenCalledWith(123, [
+      expect(saveUnrecognizedCodes).toHaveBeenCalledWith('123', [
         {
           activityId: 11,
           gearName: 'Bike A',
@@ -921,7 +921,7 @@ describe('statistics flow service', () => {
       getUnrecognizedCodesImpl,
     });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
     // P2/A2: o warn é do backfill em background — espera o eventual.
@@ -964,7 +964,7 @@ describe('statistics flow service', () => {
       recordRefreshAttemptImpl: recordRefreshAttempt,
     });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
     expect(fetchStravaActivity).not.toHaveBeenCalled();
@@ -1020,13 +1020,13 @@ describe('statistics flow service', () => {
       recordRefreshAttemptImpl: recordRefreshAttempt,
     });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     // fetch + apply da atividade reportada
     expect(fetchStravaActivity).toHaveBeenCalledWith('11', expect.anything());
-    expect(processActivity).toHaveBeenCalledWith(detail, 123);
+    expect(processActivity).toHaveBeenCalledWith(detail, '123');
     // tentativa carimbada ANTES do fetch
-    expect(recordRefreshAttempt).toHaveBeenCalledWith(123, report);
+    expect(recordRefreshAttempt).toHaveBeenCalledWith('123', report);
     expect(recordRefreshAttempt.mock.invocationCallOrder[0]).toBeLessThan(
       fetchStravaActivity.mock.invocationCallOrder[0],
     );
@@ -1040,13 +1040,13 @@ describe('statistics flow service', () => {
       null,
       1700000100,
     );
-    expect(processActivities).toHaveBeenCalledWith(123, freshActivities);
+    expect(processActivities).toHaveBeenCalledWith('123', freshActivities);
     expect(saveRemote).toHaveBeenCalledWith(
       'strava:statistics:123',
       expect.any(String),
     );
     // relatório regravado sem o caso (nota corrigida não gera caso)
-    expect(saveUnrecognizedCodes).toHaveBeenCalledWith(123, []);
+    expect(saveUnrecognizedCodes).toHaveBeenCalledWith('123', []);
     expect(result).toHaveLength(1);
   });
 
@@ -1075,10 +1075,10 @@ describe('statistics flow service', () => {
       recordRefreshAttemptImpl: recordRefreshAttempt,
     });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
-    expect(stamped).toHaveBeenCalledWith(123, {
+    expect(stamped).toHaveBeenCalledWith('123', {
       lastUpdated: 1700000000,
       codes: [reportedCase],
     });
@@ -1105,7 +1105,7 @@ describe('statistics flow service', () => {
         recordRefreshAttemptImpl: recordRefreshAttempt,
       });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
     expect(logger.warn).toHaveBeenCalledTimes(1);
@@ -1132,7 +1132,7 @@ describe('statistics flow service', () => {
         recordRefreshAttemptImpl: recordRefreshAttempt,
       });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
     expect(fetchStravaActivity).not.toHaveBeenCalled();
@@ -1153,7 +1153,7 @@ describe('statistics flow service', () => {
       fetchStravaActivityImpl: fetchStravaActivity,
     });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
     expect(logger.warn).toHaveBeenCalledTimes(1);
@@ -1182,7 +1182,7 @@ describe('statistics flow service', () => {
       recordRefreshAttemptImpl: recordRefreshAttempt,
     });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
     expect(recordRefreshAttempt).toHaveBeenCalledTimes(1);
@@ -1205,7 +1205,7 @@ describe('statistics flow service', () => {
       recordRefreshAttemptImpl: recordRefreshAttempt,
     });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
     expect(fetchStravaActivity).not.toHaveBeenCalled();
@@ -1253,10 +1253,10 @@ describe('statistics flow service', () => {
         processActivityImpl: processActivity,
       });
 
-    await updateStatistics({} as any, 123);
+    await updateStatistics({} as any, '123');
 
     expect(fetchStravaActivity).toHaveBeenCalledWith('11', expect.anything());
-    expect(applied).toHaveBeenCalledWith(detail, 123);
+    expect(applied).toHaveBeenCalledWith(detail, '123');
     expect(getAthlete).toHaveBeenCalled(); // recompute forçado
   });
 
@@ -1285,10 +1285,10 @@ describe('statistics flow service', () => {
       processActivityImpl: processActivity,
     });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
-    expect(applied).toHaveBeenCalledWith(detail, 123);
+    expect(applied).toHaveBeenCalledWith(detail, '123');
     // sem gravação → sem relê e sem recálculo forçado
     expect(apiRemoteStorageGet).toHaveBeenCalledTimes(2);
     expect(getAthlete).not.toHaveBeenCalled();
@@ -1318,7 +1318,7 @@ describe('statistics flow service', () => {
       recordRefreshAttemptImpl: recordRefreshAttempt,
     });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual([{ id: 'bike-1' }]);
     // mesma atividade (11) em duas linhas do relatório → um único fetch
@@ -1359,8 +1359,8 @@ describe('statistics single-flight (item 3)', () => {
       });
 
     const [first, second] = await Promise.all([
-      updateStatistics({} as any, 123),
-      updateStatistics({} as any, 123),
+      updateStatistics({} as any, '123'),
+      updateStatistics({} as any, '123'),
     ]);
 
     // Um voo só: uma busca ao Strava, uma gravação — e os dois chamadores
@@ -1393,9 +1393,9 @@ describe('statistics single-flight (item 3)', () => {
       getActivitiesImpl,
     });
 
-    const existingFlight = updateStatistics({} as any, 123);
+    const existingFlight = updateStatistics({} as any, '123');
     await vi.waitFor(() => expect(getActivities).toHaveBeenCalledTimes(1));
-    const forcedFlight = updateStatistics({} as any, 123, {
+    const forcedFlight = updateStatistics({} as any, '123', {
       forceRecompute: true,
     });
 
@@ -1419,12 +1419,12 @@ describe('statistics single-flight (item 3)', () => {
         statisticsLockSetImpl: vi.fn().mockResolvedValue(null), // lock ocupada (outra instância)
       });
 
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(result).toEqual(freshStats);
     expect(getActivities).not.toHaveBeenCalled(); // não recomputa
     expect(logger.info).toHaveBeenCalledWith(
-      expect.objectContaining({ athleteId: 123 }),
+      expect.objectContaining({ athleteId: '123' }),
       expect.stringContaining('já gravou'),
     );
   });
@@ -1454,7 +1454,7 @@ describe('statistics single-flight (item 3)', () => {
           .mockResolvedValue('OK'),
       });
 
-      const promise = updateStatistics({} as any, 123, {
+      const promise = updateStatistics({} as any, '123', {
         forceRecompute: true,
       });
       await vi.advanceTimersByTimeAsync(500);
@@ -1480,14 +1480,14 @@ describe('statistics single-flight (item 3)', () => {
           statisticsLockSetImpl: vi.fn().mockResolvedValue(null), // lock ocupada (outra instância)
         });
 
-      const promise = updateStatistics({} as any, 123);
+      const promise = updateStatistics({} as any, '123');
       await vi.advanceTimersByTimeAsync(31_000);
       const result = await promise;
 
       expect(result).toEqual(staleStats);
       expect(getActivities).not.toHaveBeenCalled();
       expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({ athleteId: 123 }),
+        expect.objectContaining({ athleteId: '123' }),
         expect.stringContaining('stale-ok'),
       );
     } finally {
@@ -1509,14 +1509,14 @@ describe('statistics single-flight (item 3)', () => {
           getActivitiesImpl: vi.fn().mockResolvedValue([ride]),
         });
 
-      const promise = updateStatistics({} as any, 123);
+      const promise = updateStatistics({} as any, '123');
       await vi.advanceTimersByTimeAsync(31_000);
       const result = await promise;
 
       expect(getActivities).toHaveBeenCalledTimes(1); // calculou mesmo assim
       expect(result.length).toBeGreaterThan(0);
       expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({ athleteId: 123 }),
+        expect.objectContaining({ athleteId: '123' }),
         expect.stringContaining('sem lock'),
       );
     } finally {
@@ -1540,7 +1540,7 @@ describe('statistics single-flight (item 3)', () => {
 
     // Sem I/O não há o que esperar: vai direto para o corpo (um teste de
     // 5s estouraria se isso virasse a espera de 30s).
-    const result = await updateStatistics({} as any, 123);
+    const result = await updateStatistics({} as any, '123');
 
     expect(redisSet).toHaveBeenCalledTimes(1);
     expect(getActivities).toHaveBeenCalledTimes(1);

@@ -1,6 +1,6 @@
 import { RateLimit, Strava } from 'strava';
 import { getLogger } from '../services/logger';
-import type { StravaIdInput } from '../services/strava-ids';
+import type { StravaId } from '../services/strava-ids';
 import { stravaApiResponses } from '../services/metrics';
 import { getStravaServerEnv } from './env';
 
@@ -20,7 +20,7 @@ type StoredStravaTokens = {
  */
 type RateLimitContext = {
   context?: string;
-  athleteId?: StravaIdInput;
+  athleteId?: StravaId;
 };
 
 /**

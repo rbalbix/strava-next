@@ -12,7 +12,7 @@ import {
 import { getUnixTime } from 'date-fns';
 import { apiRemoteStorage } from './api';
 import redis from './redis';
-import type { StravaIdInput } from './strava-ids';
+import type { StravaId } from './strava-ids';
 import { getAthlete } from './athlete';
 import { Equipment, Equipments } from './equipment';
 import { GearStats, getGears, orderGearsByLastUse } from './gear';
@@ -109,9 +109,9 @@ export type UpdateStatisticsOptions = {
 export function mergeForRecompute(
   base: ActivityBase[],
   delta: ActivityBase[],
-  // Chaves em string (Fase 4): o cache legado guarda `number` e a escrita
-  // nova grava `string` — `Map<number>`/`Set<number>` com id misto perde o
-  // match e duplicaria a mesma atividade em duas entradas.
+  // Chaves em string (Fase 4 → 7): ids canônicos em texto — `Map<number>`/
+  // `Set<number>` casam só por número e perderiam a forma string, que é a
+  // única que existe desde o backfill (escritores passam por `stravaIdOf`).
   startIds: Set<string>,
   deltaComplete: boolean,
 ): ActivityBase[] {
@@ -161,7 +161,7 @@ export function mergeForRecompute(
  */
 function logMergeDivergence(
   log: ReturnType<typeof getLogger>,
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   snapshot: ActivityBase[],
   base: ActivityBase[],
   delta: ActivityBase[],
@@ -169,9 +169,9 @@ function logMergeDivergence(
 ): void {
   if (JSON.stringify(base) === JSON.stringify(snapshot)) return; // sem escrita concorrente
 
-  // Chaves em string (Fase 4): id misto `number`/`string` (cache legado ×
-  // escrita nova) só casa por `String(id)` — senão o radar contaria
-  // duplicado/removido errado em toda janela de migração.
+  // Chaves em string (Fase 4 → 7): `String(id)` é o texto canônico —
+  // `Set<number>` não casaria com a forma string e o radar contaria
+  // duplicado/removido errado.
   const snapshotIds = new Set(
     snapshot.map((activity) => String(activity.id)),
   );
@@ -220,9 +220,8 @@ function logMergeDivergence(
 // 300s; segurar a lock muito além disso só atrasaria um delete (que tem
 // espera própria de 10s). O `del` é incondicional no finally quando a lock
 // foi adquirida (precedente: refreshLock).
-// Chave normalizada com `String(athleteId)` (D2-A/Fase 2): o voo é por
-// atleta e `123`/`'123'` produzem o mesmo texto — single-flight continua
-// deduplicando entre chamadas number-legado e string-canônica.
+// Chave em texto (D2-A): single-flight por atleta — o id canônico é a
+// string, então o texto do Map é estável e deduplica por ele.
 const statisticsFlights = new Map<string, Promise<GearStats[]>>();
 
 const STATISTICS_LOCK_TTL_SECONDS = 300;
@@ -244,7 +243,7 @@ type StatisticsSnapshot = {
 
 export async function updateStatistics(
   strava: Strava,
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   options?: UpdateStatisticsOptions,
 ): Promise<GearStats[]> {
   const inFlight = statisticsFlights.get(String(athleteId));
@@ -277,7 +276,7 @@ export async function updateStatistics(
 
 async function runStatisticsFlight(
   strava: Strava,
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   options?: UpdateStatisticsOptions,
 ): Promise<GearStats[]> {
   const entry = await enterStatisticsFlight(
@@ -315,7 +314,7 @@ async function runStatisticsFlight(
  *   corpo falharia do mesmo jeito nas leituras dele).
  */
 async function enterStatisticsFlight(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   requireFresh = false,
 ): Promise<StatisticsFlightEntry> {
   const log = getLogger();
@@ -386,7 +385,7 @@ async function tryAcquireStatisticsLock(
 }
 
 async function readStatisticsSnapshot(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
 ): Promise<StatisticsSnapshot | null> {
   try {
     const res = await apiRemoteStorage.get(REDIS_KEYS.statistics(athleteId));
@@ -418,7 +417,7 @@ async function readStatisticsSnapshot(
  * que o voo anterior começou).
  */
 async function readFreshStatistics(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   sinceMs: number,
 ): Promise<GearStats[] | null> {
   const snapshot = await readStatisticsSnapshot(athleteId);
@@ -430,7 +429,7 @@ async function readFreshStatistics(
 
 async function computeStatistics(
   strava: Strava,
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   options?: UpdateStatisticsOptions,
 ): Promise<GearStats[]> {
   const log = getLogger();
@@ -670,7 +669,7 @@ async function computeStatistics(
  */
 async function backfillUnrecognizedCodes(
   strava: Strava,
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   activities: ActivityBase[],
 ): Promise<void> {
   const log = getLogger();
@@ -724,7 +723,7 @@ async function backfillUnrecognizedCodes(
  */
 async function refreshReportedActivities(
   strava: Strava,
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   activities: ActivityBase[],
 ): Promise<boolean> {
   const log = getLogger();
@@ -753,10 +752,9 @@ async function refreshReportedActivities(
       );
     }
 
-    // Chaves em texto (D2-A/Fase 2): `activityId` do relatório é transitório
-    // (`string | number`) e o id armazenado pode ser o number legado —
-    // `String()` dos dois lados casa a mistura sem arredondar (a mesma
-    // equivalência de `sameStravaId`).
+    // Chaves em texto (D2-A): desde a Fase 7 `activityId` e o id armazenado
+    // são `StravaId` — `String()` dos dois lados segue como defesa barata
+    // (a mesma equivalência de `sameStravaId`), sem custo e sem arredondar.
     const storedById = new Map<string, ActivityBase>(
       activities.map((activity) => [String(activity.id), activity]),
     );
@@ -811,7 +809,7 @@ async function refreshReportedActivities(
 
 export async function processStatistics(
   strava: Strava,
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   updatedActivities: ActivityBase[],
   lastReconciledAt?: number,
 ): Promise<GearStats[]> {

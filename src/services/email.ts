@@ -2,6 +2,7 @@ import { apiEmail } from './api';
 import type { EmailTemplateName, EmailTemplateParams } from './email-templates';
 import { getLogger } from './logger';
 import { emailSent, emailFailed } from './metrics';
+import type { StravaId } from './strava-ids';
 
 /**
  * Payload aceito por `/api/send-email`.
@@ -47,11 +48,11 @@ export interface WebhookErrorContext {
   message: string;
   error: unknown;
   eventType?: string;
-  // Fase 4 do plano 64-bit: o dono do evento também vem como string
-  // canônica (`owner_id_str`) — acima de 2^53 o number está arredondado.
-  athleteId?: string | number;
-  // Fase 1 do plano 64-bit: o id do objeto pode vir como string canônica
+  // Fase 4 do plano 64-bit: o dono do evento vem como string canônica
+  // (`owner_id_str`) — acima de 2^53 o number está arredondado.
+  athleteId?: StravaId;
+  // Fase 1 do plano 64-bit: o id do objeto vem como string canônica
   // (`object_id_str`) — a forma exata preserva ids acima de 2^53.
-  objectId?: string | number;
+  objectId?: StravaId;
   activityUrl?: string;
 }

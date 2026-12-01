@@ -82,14 +82,14 @@ describe('reportRateLimit', () => {
   });
 
   it('tags every log and the quota counter with the calling context', () => {
-    const ctx = { context: 'dashboard', athleteId: 69666780 };
+    const ctx = { context: 'dashboard', athleteId: '69666780' };
 
     reportRateLimit(rateLimit(10), ctx);
 
     expect(mocks.loggerInfo).toHaveBeenCalledWith(
       expect.objectContaining({
         context: 'dashboard',
-        athleteId: 69666780,
+        athleteId: '69666780',
         rateLimit: expect.anything(),
       }),
       'Strava rate limit usage',
@@ -156,7 +156,7 @@ describe('createStravaClient', () => {
   it('binds the rate-limit context into the SDK callback closure', () => {
     createStravaClient(
       { refreshToken: 'refresh' },
-      { context: 'webhook.athlete', athleteId: 42 },
+      { context: 'webhook.athlete', athleteId: '42' },
     );
 
     const config = mocks.stravaConfigs[0] as {
@@ -167,7 +167,7 @@ describe('createStravaClient', () => {
     // O contexto dado na criação chega ao log e ao contador — sem ele o
     // consumo do quota ficaria anônimo (design 2026-11-18, item 1).
     expect(mocks.loggerInfo).toHaveBeenCalledWith(
-      expect.objectContaining({ context: 'webhook.athlete', athleteId: 42 }),
+      expect.objectContaining({ context: 'webhook.athlete', athleteId: '42' }),
       'Strava rate limit usage',
     );
     expect(mocks.responsesInc).toHaveBeenCalledWith({

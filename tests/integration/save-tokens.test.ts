@@ -41,7 +41,7 @@ describe('/api/save-tokens integration', () => {
 
   it('returns 400 for invalid payload', async () => {
     mocks.hasValidInternalApiKey.mockReturnValueOnce(true);
-    const req = createMockRequest({ method: 'POST', body: { athleteId: 1 } });
+    const req = createMockRequest({ method: 'POST', body: { athleteId: '1' } });
     const res = createMockResponse();
 
     await handler(req, res);
@@ -54,7 +54,7 @@ describe('/api/save-tokens integration', () => {
     const req = createMockRequest({
       method: 'POST',
       body: {
-        athleteId: 1,
+        athleteId: '1',
         refreshToken: 'r',
         accessToken: 'a',
         expiresAt: 123,
@@ -64,7 +64,7 @@ describe('/api/save-tokens integration', () => {
     const res = createMockResponse();
 
     await handler(req, res);
-    // O contrato normaliza athleteId para string canônica na fronteira (D6/D1).
+    // Fronteira estrita (Fase 7): o cliente envia a forma canônica string.
     expect(mocks.saveStravaAuth).toHaveBeenCalledWith('1', 'r', 'a', 123, { id: 1 });
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({

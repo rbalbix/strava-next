@@ -8,7 +8,7 @@ import {
 } from 'strava';
 import { REDIS_KEYS } from '../config';
 import redis from './redis';
-import { stravaIdOf, type StravaIdInput } from './strava-ids';
+import { stravaIdOf, type StravaId } from './strava-ids';
 import { saveRemote, updateActivityInArray, mergeActivities } from './utils';
 import { getLogger } from './logger';
 import { activityProcessed, activityFailed } from './metrics';
@@ -21,13 +21,13 @@ import {
 
 export type ActivityBase = {
   /**
-   * Id canônico do Strava (Fase 4 do plano 64-bit): os escritores gravam
-   * string exata (`stravaIdOf`/`String`), mas o cache legado em Redis ainda
-   * tem `number` — por isso a união. `sameStravaId`/chaves template casam
-   * os dois formatos (≤ 2^53 o number é exato; acima dele o number antigo
-   * pode ter perdido dígito e não volta a casar).
+   * Id canônico do Strava (Fase 4 → 7 do plano 64-bit): **string** de
+   * ponta a ponta — escritores gravam via `stravaIdOf` e o backfill da
+   * Fase 7 converteu o cache legado. `sameStravaId`/chaves template
+   * seguem como defesa na fronteira, onde o wire do Strava ainda traz
+   * `number`.
    */
-  id: StravaIdInput;
+  id: StravaId;
   name: string;
   distance: number;
   moving_time: number;
@@ -203,7 +203,7 @@ async function getActivities(
 }
 
 export async function fetchStravaActivity(
-  activityId: string | number,
+  activityId: StravaId,
   strava: Strava,
 ): Promise<DetailedActivity> {
   try {
@@ -252,7 +252,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * gravação de qualquer jeito no passo seguinte, e o guard existe para
  * detectar delete, não para medir disponibilidade.
  */
-async function athleteStillExists(athleteId: StravaIdInput): Promise<boolean> {
+async function athleteStillExists(athleteId: StravaId): Promise<boolean> {
   try {
     const auth = await redis.get(REDIS_KEYS.auth(athleteId));
     return auth !== null && auth !== undefined;
@@ -278,7 +278,7 @@ async function athleteStillExists(athleteId: StravaIdInput): Promise<boolean> {
  * assim — nunca pior do que antes do lock.
  */
 async function withActivitiesWriteLock(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   fn: (
     current: ActivityBase[],
   ) => ActivityBase[] | null | Promise<ActivityBase[] | null>,
@@ -355,7 +355,7 @@ async function withActivitiesWriteLock(
 
 async function processActivity(
   activity: DetailedActivity,
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
 ): Promise<ActivityBase[] | null> {
   try {
     // Update or insert the single activity — sob o lock de escrita: a
@@ -386,7 +386,7 @@ async function processActivity(
 }
 
 async function processActivities(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   updatedActivities: ActivityBase[],
 ) {
   const response = await saveRemote(

@@ -270,7 +270,7 @@ describe('statistics.createStatistics D14 — matching tolerante', () => {
 });
 
 describe('statistics.mergeForRecompute (item 2 — gravação merge-safe)', () => {
-  const activity = (id: number, overrides: Record<string, unknown> = {}) =>
+  const activity = (id: string, overrides: Record<string, unknown> = {}) =>
     ({
       id,
       name: `a${id}`,
@@ -284,22 +284,22 @@ describe('statistics.mergeForRecompute (item 2 — gravação merge-safe)', () =
     }) as any;
 
   it('incremental: adds delta-only, keeps base-only and dedupes by id', () => {
-    const base = [activity(1, { private_note: 'webhook' }), activity(2)];
-    const delta = [activity(3), activity(2, { name: 'novo' })];
+    const base = [activity('1', { private_note: 'webhook' }), activity('2')];
+    const delta = [activity('3'), activity('2', { name: 'novo' })];
 
     const merged = mergeForRecompute(base, delta, new Set<string>(['1', '2']), false);
 
-    expect(merged.map((a) => a.id)).toEqual([3, 2, 1]);
+    expect(merged.map((a) => a.id)).toEqual(['3', '2', '1']);
     // base-only (1) preservado: escrita do webhook / dado fora da janela.
-    expect(merged.find((a) => a.id === 1)?.private_note).toBe('webhook');
+    expect(merged.find((a) => a.id === '1')?.private_note).toBe('webhook');
     // dedupe: id2 aparece uma vez só (antes, o concat duplicava).
-    expect(merged.filter((a) => a.id === 2)).toHaveLength(1);
+    expect(merged.filter((a) => a.id === '2')).toHaveLength(1);
   });
 
   it('conflict: newest synced_at wins; unstamped legacy loses to any stamped copy', () => {
-    const legacy = activity(1, { private_note: 'legada' }); // sem campo → 0
-    const older = activity(1, { synced_at: 100, private_note: 'mais antiga' });
-    const newer = activity(1, { synced_at: 200, private_note: 'mais nova' });
+    const legacy = activity('1', { private_note: 'legada' }); // sem campo → 0
+    const older = activity('1', { synced_at: 100, private_note: 'mais antiga' });
+    const newer = activity('1', { synced_at: 200, private_note: 'mais nova' });
 
     // delta mais novo que a base → delta vence.
     expect(
@@ -321,7 +321,7 @@ describe('statistics.mergeForRecompute (item 2 — gravação merge-safe)', () =
     expect(
       mergeForRecompute(
         [legacy],
-        [activity(1, { private_note: 'delta' })],
+        [activity('1', { private_note: 'delta' })],
         new Set<string>(),
         true,
       )[0].private_note,
@@ -329,32 +329,32 @@ describe('statistics.mergeForRecompute (item 2 — gravação merge-safe)', () =
   });
 
   it('complete delta drops base-only (deleted in Strava / gear inativo)', () => {
-    const base = [activity(1), activity(2)];
-    const delta = [activity(2)];
+    const base = [activity('1'), activity('2')];
+    const delta = [activity('2')];
 
     const merged = mergeForRecompute(base, delta, new Set<string>(['1', '2']), true);
 
     // Sem isto, a migração legada nunca terminaria (base-only sem
     // sport_type reacenderia o rebuild a cada poll).
-    expect(merged.map((a) => a.id)).toEqual([2]);
+    expect(merged.map((a) => a.id)).toEqual(['2']);
   });
 
   it('does not resurrect an activity deleted during the window', () => {
     // id1 estava no snapshot inicial e no delta (fetch anterior ao delete),
     // mas sumiu da base (releitura pós-delete).
-    const delta = [activity(1), activity(2)];
+    const delta = [activity('1'), activity('2')];
 
     const merged = mergeForRecompute([], delta, new Set<string>(['1']), false);
 
-    expect(merged.map((a) => a.id)).toEqual([2]);
+    expect(merged.map((a) => a.id)).toEqual(['2']);
   });
 
   it('keeps a webhook write that landed during the fetch (no lost update)', () => {
     // base = releitura pós-webhook (nota nova); delta = fetch anterior
     // (nota antiga) — sem o merge, o write do recompute sobrescrevia.
-    const base = [activity(1, { private_note: 'nota nova', synced_at: 300 })];
+    const base = [activity('1', { private_note: 'nota nova', synced_at: 300 })];
     const delta = [
-      activity(1, { private_note: 'nota antiga', synced_at: 200 }),
+      activity('1', { private_note: 'nota antiga', synced_at: 200 }),
     ];
 
     const merged = mergeForRecompute(base, delta, new Set<string>(['1']), false);
@@ -363,21 +363,8 @@ describe('statistics.mergeForRecompute (item 2 — gravação merge-safe)', () =
     expect(merged[0].private_note).toBe('nota nova');
   });
 
-  it('mixed formats: base number id × delta string id dedupes (Fase 4)', () => {
-    // Cache legado grava `number`; a escrita nova grava `string` — o
-    // MESMO id nos dois formatos tem de virar UMA entrada (Map<string>),
-    // não duas. `Map<number>` perdia o match e duplicava.
-    const base = [activity(1, { private_note: 'base' })];
-    const delta = [{ ...activity(1, { private_note: 'delta' }), id: '1' }];
-
-    const merged = mergeForRecompute(
-      base,
-      delta,
-      new Set<string>(['1']),
-      false,
-    );
-
-    expect(merged).toHaveLength(1);
-    expect(merged[0].private_note).toBe('delta'); // synced_at empatou → delta
-  });
+  // O teste de formatos mistos (Fase 4 — base `number` × delta `string`)
+  // saiu de cena na Fase 7: o backfill converteu o cache legado e todos os
+  // escritores passam por `stravaIdOf` — mistura não ocorre mais. O dedupe
+  // por texto do `Map<string>` segue coberto pelos testes acima.
 });

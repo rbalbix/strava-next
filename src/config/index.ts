@@ -1,4 +1,4 @@
-import type { StravaIdInput } from '../services/strava-ids';
+import type { StravaId } from '../services/strava-ids';
 
 // URL pública canônica em produção: sem a env var as URLs da API seriam
 // "undefined/api/..." silenciosamente (P3). É a mesma base usada pelo
@@ -26,37 +26,37 @@ export const APP_CONFIG = {
   },
 };
 
-// Chaves por atleta aceitam a forma transitória `StravaIdInput` (D6): o
-// template `${...}` é idêntico para `123` e `'123'` (ids ≤ 2^53), então a
-// virada de tipo não renomeia nenhum dado legado — invariante testada em
-// tests/unit/config/redis-keys.test.ts.
+// Chaves por atleta em `StravaId` (string canônica) — Fase 7 do plano
+// 64-bit: o backfill converteu o dado legado e nenhum number atravessa
+// mais as fronteiras. Para ids ≤ 2^53 o template produz o mesmo texto de
+// sempre, então nenhuma chave legada é renomeada.
 export const REDIS_KEYS = {
-  auth: (athleteId: StravaIdInput) => `strava:auth:${athleteId}`,
-  activities: (athleteId: StravaIdInput) => `strava:activities:${athleteId}`,
-  statistics: (athleteId: StravaIdInput) => `strava:statistics:${athleteId}`,
-  equipmentThresholds: (athleteId: StravaIdInput) =>
+  auth: (athleteId: StravaId) => `strava:auth:${athleteId}`,
+  activities: (athleteId: StravaId) => `strava:activities:${athleteId}`,
+  statistics: (athleteId: StravaId) => `strava:statistics:${athleteId}`,
+  equipmentThresholds: (athleteId: StravaId) =>
     `strava:equipment-thresholds:${athleteId}`,
   // D14: relatório de códigos não reconhecidos nas observações privadas.
   // Fora do allowlist do remoteStorage de propósito — é gravado lendo direto
   // com redis.set (molde de equipmentThresholds), nunca pela API remota.
-  unrecognizedCodes: (athleteId: StravaIdInput) =>
+  unrecognizedCodes: (athleteId: StravaId) =>
     `strava:unrecognized-codes:${athleteId}`,
   // Cache baseline de 60s do atleta/estatísticas — enxuta as chamadas do
   // poll do dashboard (hoje `getAthlete` + `getAthleteStats` = 2 das ≥3
   // chamadas Strava por leitura). Ver src/services/athlete.ts.
-  athleteCache: (athleteId: StravaIdInput) => `strava:athlete-cache:${athleteId}`,
-  athleteStatsCache: (athleteId: StravaIdInput) =>
+  athleteCache: (athleteId: StravaId) => `strava:athlete-cache:${athleteId}`,
+  athleteStatsCache: (athleteId: StravaId) =>
     `strava:athlete-stats-cache:${athleteId}`,
   // Lock key used to serialize token refresh per athlete
-  refreshLock: (athleteId: StravaIdInput) => `strava:lock:refresh:${athleteId}`,
+  refreshLock: (athleteId: StravaId) => `strava:lock:refresh:${athleteId}`,
   // Lock curto de escrita da chave activities (merge-safe, design
   // 2026-11-18): serializa reler→fn→gravar por atleta para o recompute não
   // sobrescrever escrita do webhook do meio-tempo (lost update).
-  activitiesLock: (athleteId: StravaIdInput) =>
+  activitiesLock: (athleteId: StravaId) =>
     `strava:lock:activities:${athleteId}`,
   // Lock do voo de estatísticas (single-flight, design 2026-11-18): segura
   // o corpo inteiro do updateStatistics entre instâncias (NX PX 300s).
-  statisticsLock: (athleteId: StravaIdInput) =>
+  statisticsLock: (athleteId: StravaId) =>
     `strava:lock:statistics:${athleteId}`,
   // Sessão do aplicativo (D6/PR 2 do plano de usabilidade): recebe o **hash**
   // do token opaco do cookie `gl_session` e devolve o athleteId. O token em
