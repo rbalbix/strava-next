@@ -28,7 +28,7 @@ import {
   sameStravaId,
   webhookObjectId,
   webhookOwnerId,
-  type StravaIdInput,
+  type StravaId,
 } from '../../services/strava-ids';
 import { mergeActivities } from '../../services/utils';
 import {
@@ -139,7 +139,7 @@ async function enforceWebhookRateLimit(
   req: NextApiRequest,
   // Fase 4: a chave template-literal é idêntica para `number`/`string` ≤
   // 2^53; acima disso só a string exata bate com a chave que o login grava.
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
 ): Promise<{ ok: true } | { ok: false; retryAfter: number }> {
   const ip = getClientIp(req);
   const window = Math.floor(Date.now() / 60000);
@@ -580,8 +580,9 @@ async function handleActivityEvent(event: StravaWebhookEvent, log: Logger) {
         );
         try {
           await withActivitiesWriteLock(athleteId, (current) =>
-            // sameStravaId: o evento traz string e o cache legado pode ter
-            // number — o `!==` puro nunca casaria e o delete viraria no-op.
+            // sameStravaId: comparação canônica de id (Fase 7) — texto de
+            // ponta a ponta; sem ela, qualquer divergência de formato
+            // entre evento e armazenado viraria no-op do delete.
             current.filter((a) => !sameStravaId(a.id, activityId)),
           );
         } catch (e) {

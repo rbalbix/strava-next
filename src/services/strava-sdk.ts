@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { DetailedActivity, Strava } from 'strava';
-import type { StravaIdInput } from './strava-ids';
+import type { StravaId } from './strava-ids';
 
 export type ActivitySportType = string;
 
@@ -10,7 +10,7 @@ export type ActivitySportType = string;
  * preserva ids acima de 2^53 (o `number` do JSON já chega arredondado).
  * É o **único** ponto do projeto com este cast.
  */
-export function stravaApiId(id: StravaIdInput): number {
+export function stravaApiId(id: StravaId): number {
   return id as unknown as number;
 }
 
@@ -21,7 +21,7 @@ export function stravaApiId(id: StravaIdInput): number {
  */
 export function getActivityByIdExact(
   strava: Strava,
-  activityId: StravaIdInput,
+  activityId: StravaId,
 ): Promise<DetailedActivity> {
   return strava.activities.getActivityById({ id: stravaApiId(activityId) });
 }

@@ -61,7 +61,7 @@ describe('athlete service', () => {
 
     mocks.redisGet.mockResolvedValueOnce(cached);
 
-    const result = await getAthlete(strava, 123);
+    const result = await getAthlete(strava, '123');
 
     expect(result).toEqual(cached);
     expect(strava.athletes.getLoggedInAthlete).not.toHaveBeenCalled();
@@ -73,7 +73,7 @@ describe('athlete service', () => {
     const strava = createStrava();
     mocks.redisGet.mockResolvedValueOnce(null);
 
-    const result = await getAthlete(strava, 123);
+    const result = await getAthlete(strava, '123');
 
     expect(result).toEqual({ id: 123, username: 'rider' });
     expect(strava.athletes.getLoggedInAthlete).toHaveBeenCalledTimes(1);
@@ -90,12 +90,12 @@ describe('athlete service', () => {
     const strava = createStrava();
     mocks.redisGet.mockResolvedValueOnce({ nope: true });
 
-    const result = await getAthlete(strava, 123);
+    const result = await getAthlete(strava, '123');
     expect(result).toEqual({ id: 123, username: 'rider' });
 
     // Entrada não-objeto (ex.: string mal gravada) também cai no Strava.
     mocks.redisGet.mockResolvedValueOnce('garbage');
-    const result2 = await getAthlete(strava, 123);
+    const result2 = await getAthlete(strava, '123');
     expect(result2).toEqual({ id: 123, username: 'rider' });
 
     expect(strava.athletes.getLoggedInAthlete).toHaveBeenCalledTimes(2);
@@ -105,13 +105,13 @@ describe('athlete service', () => {
     const strava = createStrava();
     mocks.redisGet.mockRejectedValueOnce(new Error('redis read down'));
 
-    const readFailure = await getAthlete(strava, 123);
+    const readFailure = await getAthlete(strava, '123');
     expect(readFailure).toEqual({ id: 123, username: 'rider' });
     expect(mocks.loggerWarn).toHaveBeenCalledTimes(1);
 
     mocks.redisSet.mockRejectedValueOnce(new Error('redis write down'));
 
-    const writeFailure = await getAthlete(strava, 123);
+    const writeFailure = await getAthlete(strava, '123');
     expect(writeFailure).toEqual({ id: 123, username: 'rider' });
     expect(mocks.loggerWarn).toHaveBeenCalledTimes(2);
     // Cache nunca pode derrubar a chamada real.

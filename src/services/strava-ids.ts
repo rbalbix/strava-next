@@ -5,12 +5,14 @@
  * - A **forma string** (`object_id_str`/`owner_id_str` no webhook, `id_str`
  *   no REST) é a canônica: é a única que preserva ids acima de 2^53 — o
  *   `number` do JSON já chega arredondado no `JSON.parse`.
- * - O **number** só entra onde o dado legado ainda é number (dado
- *   persistido antes da virada) — as fronteiras convertem na Fase 2 e, desde
- *   a Fase 3, o login grava o id exato via `stravaIdOf`.
- * - `sameStravaId` é o único jeito de comparar id com id durante a
- *   transição: misturar `number` e `string` quebra `===` e `Map<number>`
- *   (uma string nunca é `===` ao mesmo id em number).
+ * - Desde a **Fase 7** todo caminho interno (chaves, sessão, cache,
+ *   contratos) é `StravaId` puro — o backfill converteu o dado legado e o
+ *   aperto dos tipos fechou a transição.
+ * - O `number` só é aceito nas **fronteiras**: o wire do Strava ainda manda
+ *   `object_id`/`owner_id`/`id` como `number` (docs do webhook seguem
+ *   documentando só "long integer" — rechecagem F7 em 01/12/2026) e a
+ *   comparação com dado externo pode cruzar formatos. As funções deste
+ *   módulo convertem na fronteira — o number nunca atravessa.
  *
  * Módulo puro e sem dependências de runtime: os testes de integração do
  * webhook exercitam estas funções de verdade (o `webhook-validation` é
@@ -19,26 +21,28 @@
 import type { StravaWebhookEvent } from './webhook-validation';
 
 /**
- * Identificador Strava canônico (D1): **string**. Todo fronteira que lê ou
- * grava identidade converge para este tipo (Fase 2 do plano); o number só
- * sobrevive onde o dado legado ainda é number (chaves Redis escritas antes
- * da virada — ver `StravaIdInput`).
+ * Identificador Strava canônico (D1): **string**. É o tipo de todo caminho
+ * interno do projeto desde a Fase 7 do plano (backfill dos dados legados +
+ * aperto dos tipos); a forma `number` só é aceita na fronteira de entrada
+ * do Strava — ver `StravaIdInput`.
  */
 export type StravaId = string;
 
 /**
- * Forma transicional (D6): aceita o number legado enquanto escritor e
- * leitor não convertem juntos. Inocuo para as chaves Redis: o template
- * `${...}` produz o mesmo texto para `123` e `'123'` (ids ≤ 2^53), então
- * nenhum dado legado é renomeado — teste de equivalência obrigatório.
+ * Forma aceita nas **fronteiras** (D6 — permanente no wire, não mais
+ * transitória): o JSON do Strava ainda traz `object_id`/`owner_id`/`id`
+ * como `number` e o dado externo pode chegar em qualquer forma. Inocuo
+ * para as chaves Redis: o template `${...}` produz o mesmo texto para
+ * `123` e `'123'` (ids ≤ 2^53). O interior do projeto é `StravaId` puro —
+ * este tipo sobrevive onde o dado ENTRA, não onde ele circula.
  */
 export type StravaIdInput = string | number;
 
 type StravaIdLike = StravaIdInput | null | undefined;
 
 /**
- * Compara dois ids Strava em qualquer forma (number legado × string nova).
- * Ids ausentes só são iguais a eles mesmos.
+ * Compara dois ids Strava em qualquer forma — o `number` do wire do Strava
+ * × a string canônica armazenada. Ids ausentes só são iguais a eles mesmos.
  */
 export function sameStravaId(a: StravaIdLike, b: StravaIdLike): boolean {
   if (a === null || a === undefined || b === null || b === undefined) {

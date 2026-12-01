@@ -3,7 +3,7 @@ import { apiRemoteStorage } from './api';
 import { GearStats } from './gear';
 import { getLogger } from './logger';
 import { getActivitySportType } from './strava-sdk';
-import { sameStravaId, stravaIdOf } from './strava-ids';
+import { sameStravaId, stravaIdOf, type StravaIdInput } from './strava-ids';
 import { getUnixTime } from 'date-fns';
 
 export interface RemoteStorageResponse {
@@ -57,16 +57,20 @@ async function saveRemote(
 }
 
 function updateActivityInArray(
-  // `id_str` além do contrato do ActivityBase: quando o chamador tem a
-  // resposta REST em mão (webhook detalhe), é ela que traz o id exato —
-  // `ActivityBase.id` sozinho não tem de onde saber.
-  updatedActivity: Partial<ActivityBase> & { id_str?: string },
+  // Fronteira de entrada (D6): o chamador pode ter a resposta REST em mão
+  // (webhook detalhe) — `id` ali é `number` do JSON e `id_str` traz o id
+  // exato. `ActivityBase.id` sozinho não tem de onde saber, e o número
+  // nunca atravessa: `stravaIdOf` normaliza na leitura.
+  updatedActivity: Omit<Partial<ActivityBase>, 'id'> & {
+    id?: StravaIdInput;
+    id_str?: string;
+  },
   activities: ActivityBase[],
 ): ActivityBase[] {
-  // Fase 4 (plano 64-bit): id canônico string exato na fronteira de
-  // escrita + comparação por `sameStravaId`. `===` quebraria com o cache
-  // legado em `number` × escrita nova em `string` (mesmo id, dois formatos
-  // → duplicava em vez de atualizar).
+  // Id canônico string na fronteira de escrita (Fase 4 → 7): `stravaIdOf`
+  // normaliza o `number` do wire REST/webhook e a comparação segue por
+  // `sameStravaId` — o único jeito de casar formatos distintos sem
+  // duplicar em vez de atualizar.
   const incomingId = stravaIdOf({
     id: updatedActivity.id ?? 0,
     id_str: updatedActivity.id_str,
@@ -94,9 +98,8 @@ function mergeActivities(
 ): ActivityBase[] {
   // Timestamp pré-computado por atividade (P4): antes cada comparação do
   // sort construía dois `new Date` — O(n log n) parses contra O(n) aqui.
-  // Chave `String(id)` (Fase 4): `Map<number>` ignoraria a mistura de
-  // formatos legado `number` × novo `string` — o mesmo id viraria duas
-  // entradas em vez de deduplicar.
+  // Chave `String(id)`: texto estável para qualquer formato que o dado
+  // externo traga — o mesmo id virar duas entradas em vez de deduplicar.
   const map = new Map<string, { activity: ActivityBase; start: number }>();
 
   const add = (a: ActivityBase) => {
@@ -123,7 +126,9 @@ function mergeActivities(
 function safeActivityParse(data: Partial<ActivityBase>): ActivityBase {
   const sportType = getActivitySportType(data);
   return {
-    id: data.id ?? 0,
+    // Sentinel "sem id" em texto (pós-Fase 7): o id é `StravaId` — `'0'`
+    // mantém o sentido do antigo `0` sem misturar tipos.
+    id: data.id ?? '0',
     name: data.name ?? '',
     distance: data.distance ?? 0,
     moving_time: data.moving_time ?? 0,

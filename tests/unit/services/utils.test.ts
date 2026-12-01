@@ -157,7 +157,7 @@ describe('utils service', () => {
     ] as any[];
     const incoming = [
       {
-        id: 1,
+        id: '1',
         name: 'New',
         distance: 1500,
         moving_time: 150,
@@ -170,7 +170,7 @@ describe('utils service', () => {
 
     const merged = mergeActivities(incoming as any, existing as any);
     expect(merged).toHaveLength(2);
-    expect(merged.find((a) => a.id === 1)?.name).toBe('New');
+    expect(merged.find((a) => a.id === '1')?.name).toBe('New');
     expect(merged[0].start_date_local).toBe('2026-01-03T00:00:00Z');
   });
 

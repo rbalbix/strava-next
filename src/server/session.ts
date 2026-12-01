@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { REDIS_KEYS, SESSION_MAX_AGE } from '../config';
-import type { StravaId, StravaIdInput } from '../services/strava-ids';
+import type { StravaId } from '../services/strava-ids';
 import redis from '../services/redis';
 
 /**
@@ -42,10 +42,10 @@ function sessionKey(token: string): string {
  * escolha um valor fraco ou reutilize tokens.
  */
 export async function createStravaSession(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
 ): Promise<string> {
   const token = randomBytes(32).toString('hex');
-  await redis.setex(sessionKey(token), SESSION_MAX_AGE, String(athleteId));
+  await redis.setex(sessionKey(token), SESSION_MAX_AGE, athleteId);
   return token;
 }
 

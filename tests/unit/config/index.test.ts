@@ -9,22 +9,25 @@ describe('config SESSION_MAX_AGE', () => {
 
 describe('config REDIS_KEYS', () => {
   it('exports equipmentThresholds as a function that builds the correct Redis key', () => {
-    expect(REDIS_KEYS.equipmentThresholds(123)).toBe(
+    expect(REDIS_KEYS.equipmentThresholds('123')).toBe(
       'strava:equipment-thresholds:123',
     );
   });
 
   it('exports unrecognizedCodes as a function that builds the correct Redis key', () => {
-    expect(REDIS_KEYS.unrecognizedCodes(123)).toBe(
+    expect(REDIS_KEYS.unrecognizedCodes('123')).toBe(
       'strava:unrecognized-codes:123',
     );
   });
 });
 
-// Critério de aceite da Fase 2 do plano 64-bit
-// (docs/superpowers/plans/2026-11-30-strava-64bit-ids-plan.md): a virada
-// `number → StravaIdInput` não pode renomear nenhum dado legado.
-describe('config REDIS_KEYS — invariante 64-bit (Fase 2)', () => {
+// Invariante 64-bit do plano (Fase 2, mantida na Fase 7): a chave escrita
+// com a forma string tem de bater com a legada escrita em number — o id
+// decimal aparece SEM aspas e exatamente como `${...}` produzia antes da
+// virada. O par number × string saiu de cena com o aperto dos tipos (a
+// fronteira converte antes de chegar aqui); o que importa é que nenhum
+// dado legado foi renomeado — ver backfill em scripts/backfill-activity-ids.mjs.
+describe('config REDIS_KEYS — invariante 64-bit (Fase 2/7)', () => {
   const perAthleteKeys = [
     'auth',
     'activities',
@@ -39,9 +42,11 @@ describe('config REDIS_KEYS — invariante 64-bit (Fase 2)', () => {
   ] as const;
 
   it.each(perAthleteKeys)(
-    '%s: string e number produzem a mesma chave (ids ≤ 2^53)',
+    '%s: id decimal string gera a chave legada, sem aspas nem encoding',
     (factory) => {
-      expect(REDIS_KEYS[factory]('123')).toBe(REDIS_KEYS[factory](123));
+      expect(REDIS_KEYS[factory]('123')).toMatch(
+        /^strava:(lock:)?[a-z-]+:123$/,
+      );
     },
   );
 

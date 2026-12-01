@@ -148,7 +148,7 @@ it('returns 401 when athlete cookie is missing', async () => {
     // cliente só sabe encerrar a sessão em 401. Antes virava 500 e o usuário
     // ficava preso num painel de erro com retries que nunca resolviam.
     mocks.mockGetAthleteAccessToken.mockRejectedValueOnce(
-      new StravaSessionNotFoundError(123),
+      new StravaSessionNotFoundError('123'),
     );
 
     const req = createMockRequest({

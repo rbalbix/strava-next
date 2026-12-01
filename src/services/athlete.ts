@@ -1,7 +1,7 @@
 import { DetailedAthlete, Strava } from 'strava';
 import { REDIS_KEYS } from '../config';
 import { getLogger } from './logger';
-import { stravaIdOf, type StravaIdInput } from './strava-ids';
+import { stravaIdOf, type StravaId } from './strava-ids';
 import { stravaApiId } from './strava-sdk';
 import redis from './redis';
 
@@ -31,7 +31,7 @@ function isAthleteLike(value: unknown): value is DetailedAthlete {
 
 async function getAthlete(
   strava: Strava,
-  athleteId?: StravaIdInput,
+  athleteId?: StravaId,
 ): Promise<DetailedAthlete> {
   if (athleteId !== undefined) {
     try {

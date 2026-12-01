@@ -26,7 +26,7 @@ vi.mock('../../src/lib/apiClient', () => ({
   apiClient: {
     getEquipmentThresholds: async () => {
       const service = await import('../../src/services/thresholds');
-      return service.getEquipmentThresholds(1);
+      return service.getEquipmentThresholds('1');
     },
     saveEquipmentThreshold: async (payload: {
       gearId: string;
@@ -36,7 +36,7 @@ vi.mock('../../src/lib/apiClient', () => ({
     }) => {
       const service = await import('../../src/services/thresholds');
       return service.saveEquipmentThreshold(
-        1,
+        '1',
         payload.gearId,
         payload.equipmentId,
         { value: payload.thresholdKm, unit: payload.unit ?? 'km' },
@@ -62,7 +62,7 @@ import ThresholdAlertModal from '../../src/components/ThresholdAlertModal';
 import { REDIS_KEYS } from '../../src/config/index';
 import { getEquipmentThresholds } from '../../src/services/thresholds';
 
-const ATHLETE_ID = 1;
+const ATHLETE_ID = '1';
 const STORAGE_KEY = REDIS_KEYS.equipmentThresholds(ATHLETE_ID);
 
 const gearStat = {

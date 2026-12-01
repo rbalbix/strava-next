@@ -1,6 +1,6 @@
 import { REDIS_KEYS } from '../config';
 import type { UnrecognizedCode } from '../contracts/api';
-import type { StravaIdInput } from './strava-ids';
+import type { StravaId } from './strava-ids';
 import redis from './redis';
 
 // D14 — persistência do relatório de códigos não reconhecidos (molde de
@@ -20,7 +20,7 @@ export type StoredUnrecognizedCodes = {
 
 /** Grava o relatório. Lança em falha do redis — o chamador é best-effort. */
 export async function saveUnrecognizedCodes(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   codes: UnrecognizedCode[],
 ): Promise<void> {
   await redis.set(REDIS_KEYS.unrecognizedCodes(athleteId), {
@@ -35,7 +35,7 @@ export async function saveUnrecognizedCodes(
  * redis — o chamador decide.
  */
 export async function getStoredUnrecognizedCodes(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
 ): Promise<StoredUnrecognizedCodes | null> {
   const stored = await redis.get<StoredUnrecognizedCodes>(
     REDIS_KEYS.unrecognizedCodes(athleteId),
@@ -50,7 +50,7 @@ export async function getStoredUnrecognizedCodes(
  * (o dashboard não precisa do restante do registro).
  */
 export async function getUnrecognizedCodes(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
 ): Promise<UnrecognizedCode[] | null> {
   const stored = await getStoredUnrecognizedCodes(athleteId);
   return stored ? stored.codes : null;
@@ -62,7 +62,7 @@ export async function getUnrecognizedCodes(
  * meio); o chamador é best-effort.
  */
 export async function recordRefreshAttempt(
-  athleteId: StravaIdInput,
+  athleteId: StravaId,
   stored: StoredUnrecognizedCodes,
 ): Promise<void> {
   await redis.set(REDIS_KEYS.unrecognizedCodes(athleteId), {

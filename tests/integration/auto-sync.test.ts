@@ -23,7 +23,7 @@ describe('useAutoSync', () => {
             http.get('/api/app/dashboard', () => {
                 callCount++;
                 return HttpResponse.json({ 
-                    athlete: { id: callCount }, 
+                    athlete: { id: String(callCount) }, 
                     athleteStats: {}, 
                     hasGear: true, 
                     hasActivities: true, 
@@ -36,14 +36,14 @@ describe('useAutoSync', () => {
             wrapper: ({ children }) => React.createElement(SWRConfig, { value: { provider: () => new Map(), dedupingInterval: 0 } }, children)
         });
 
-        // Initial fetch
-        await waitFor(() => expect(result.current.dashboard?.athlete.id).toBeGreaterThan(0), { timeout: 2000 });
-        const firstId = result.current.dashboard!.athlete.id;
+        // Initial fetch — `athlete.id` é `StravaId` (string canônica, Fase 7);
+        // o mock devolve o sentinel como texto e o Number() da comparação é
+        // sem perda (índice de poll pequeno).
+        await waitFor(() => expect(Number(result.current.dashboard?.athlete.id)).toBeGreaterThan(0), { timeout: 2000 });
+        const firstId = Number(result.current.dashboard!.athlete.id);
         
         // Wait for next polling
-        // `athlete.id` é `StravaIdInput` (Fase 5) — o mock usa um sentinel
-        // numérico pequeno, então o Number() da comparação é sem perda.
-        await waitFor(() => expect(result.current.dashboard?.athlete.id).toBeGreaterThan(Number(firstId)), { timeout: 2000 });
+        await waitFor(() => expect(Number(result.current.dashboard?.athlete.id)).toBeGreaterThan(firstId), { timeout: 2000 });
         expect(callCount).toBeGreaterThan(1);
     }, 5000);
 

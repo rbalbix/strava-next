@@ -274,7 +274,7 @@ describe('activity service', () => {
       },
     } as any;
 
-    const result = await fetchStravaActivity(100, strava);
+    const result = await fetchStravaActivity('100', strava);
     expect(result).toEqual({ id: 100 });
   });
 
@@ -306,7 +306,7 @@ describe('activity service', () => {
       },
     } as any;
 
-    await expect(fetchStravaActivity(200, strava)).rejects.toThrow(
+    await expect(fetchStravaActivity('200', strava)).rejects.toThrow(
       'Strava API error: 503 - unavailable',
     );
   });
@@ -324,7 +324,7 @@ describe('activity service', () => {
       },
     } as any;
 
-    await expect(fetchStravaActivity(201, strava)).rejects.toThrow(
+    await expect(fetchStravaActivity('201', strava)).rejects.toThrow(
       'Strava API error: 503 - fallback-msg',
     );
   });
@@ -337,7 +337,7 @@ describe('activity service', () => {
       },
     } as any;
 
-    await expect(fetchStravaActivity(999, strava)).rejects.toThrow(
+    await expect(fetchStravaActivity('999', strava)).rejects.toThrow(
       'Erro ao recuperar a atividade 999',
     );
   });
@@ -352,7 +352,7 @@ describe('activity service', () => {
       },
     } as any;
 
-    await expect(fetchStravaActivity(201, strava)).rejects.toThrow(
+    await expect(fetchStravaActivity('201', strava)).rejects.toThrow(
       'unexpected',
     );
   });
@@ -364,7 +364,7 @@ describe('activity service', () => {
       });
     const activities = [{ id: 1 }] as any;
 
-    await processActivities(123, activities);
+    await processActivities('123', activities);
 
     expect(saveRemote).toHaveBeenCalledTimes(1);
     expect(saveRemote.mock.calls[0][0]).toBe('strava:activities:123');
@@ -376,7 +376,7 @@ describe('activity service', () => {
       saveRemoteResult: { success: false },
     });
 
-    await expect(processActivities(123, [] as any)).rejects.toThrow(
+    await expect(processActivities('123', [] as any)).rejects.toThrow(
       'Erro ao processar atividades para 123',
     );
   });
@@ -390,7 +390,7 @@ describe('activity service', () => {
     });
 
     await expect(
-      processActivities(123, [{ id: 1 }] as any),
+      processActivities('123', [{ id: 1 }] as any),
     ).resolves.toBeUndefined();
   });
 
@@ -403,7 +403,7 @@ describe('activity service', () => {
         updateActivityInArrayResult: merged,
       });
 
-    const result = await processActivity({ id: 2 } as any, 321);
+    const result = await processActivity({ id: 2 } as any, '321');
 
     expect(updateActivityInArray).toHaveBeenCalledTimes(1);
     expect(result).toEqual(merged);
@@ -421,7 +421,7 @@ describe('activity service', () => {
       }),
     });
 
-    await expect(processActivity({ id: 1 } as any, 111)).resolves.toEqual(
+    await expect(processActivity({ id: 1 } as any, '111')).resolves.toEqual(
       merged,
     );
   });
@@ -434,7 +434,7 @@ describe('activity service', () => {
         updateActivityInArrayResult: [{ id: 2 }],
       });
 
-    const result = await processActivity({ id: 2 } as any, 321);
+    const result = await processActivity({ id: 2 } as any, '321');
 
     expect(result).toBeNull();
     expect(activityFailedInc).toHaveBeenCalledTimes(1);
@@ -451,7 +451,7 @@ describe('activity service', () => {
       }),
     });
 
-    await expect(processActivity({ id: 2 } as any, 321)).resolves.toBeNull();
+    await expect(processActivity({ id: 2 } as any, '321')).resolves.toBeNull();
   });
 
   // ——— Item 2 (merge-safe): lock de escrita + guarda LGPD ———
@@ -469,7 +469,7 @@ describe('activity service', () => {
       updateActivityInArrayResult: merged,
     });
 
-    const result = await processActivity({ id: 2 } as any, 321);
+    const result = await processActivity({ id: 2 } as any, '321');
 
     // Lock NX com TTL, relê o estado atual e grava dentro da seção crítica.
     expect(redis.set).toHaveBeenCalledWith(
@@ -503,7 +503,7 @@ describe('activity service', () => {
           updateActivityInArrayResult: [{ id: 2 }],
         });
 
-      const promise = processActivity({ id: 2 } as any, 321);
+      const promise = processActivity({ id: 2 } as any, '321');
       await vi.advanceTimersByTimeAsync(350);
       const result = await promise;
 
@@ -529,7 +529,7 @@ describe('activity service', () => {
         updateActivityInArrayResult: [{ id: 2 }],
       });
 
-      const promise = processActivity({ id: 2 } as any, 321);
+      const promise = processActivity({ id: 2 } as any, '321');
       await vi.advanceTimersByTimeAsync(2_500); // teto de espera: 2s
       const result = await promise;
 
@@ -558,7 +558,7 @@ describe('activity service', () => {
       updateActivityInArrayResult: [{ id: 2 }],
     });
 
-    const result = await processActivity({ id: 2 } as any, 321);
+    const result = await processActivity({ id: 2 } as any, '321');
 
     // Sem auth não há gravação (senão a atividade "revivida" persistiria
     // para sempre — não há próximo evento para limpá-la).
@@ -566,7 +566,7 @@ describe('activity service', () => {
     expect(saveRemote).not.toHaveBeenCalled();
     expect(activityProcessedInc).not.toHaveBeenCalled();
     expect(logger.info).toHaveBeenCalledWith(
-      expect.objectContaining({ athleteId: 321 }),
+      expect.objectContaining({ athleteId: '321' }),
       expect.stringContaining('atleta sem auth'),
     );
     // A lock é liberada mesmo no caminho de skip.
@@ -575,17 +575,17 @@ describe('activity service', () => {
 
   it('athleteStillExists reads the auth key', async () => {
     const deleted = await loadActivityModule({ authGet: null });
-    await expect(deleted.athleteStillExists(5)).resolves.toBe(false);
+    await expect(deleted.athleteStillExists('5')).resolves.toBe(false);
 
     const alive = await loadActivityModule();
-    await expect(alive.athleteStillExists(5)).resolves.toBe(true);
+    await expect(alive.athleteStillExists('5')).resolves.toBe(true);
 
     // Falha de leitura → abre (abre): o guard existe para detectar delete,
     // não para medir disponibilidade.
     const failing = await loadActivityModule({
       redisGet: vi.fn().mockRejectedValue(new Error('redis down')),
     });
-    await expect(failing.athleteStillExists(5)).resolves.toBe(true);
+    await expect(failing.athleteStillExists('5')).resolves.toBe(true);
   });
 
   it('getActivities stamps synced_at (the merge tie-breaker) on every copy', async () => {

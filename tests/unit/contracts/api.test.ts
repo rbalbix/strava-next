@@ -4,21 +4,23 @@ import {
   SaveTokensRequestSchema,
 } from '../../../src/contracts/api';
 
-// Contratos transicionais do plano 64-bit (D6): aceitam o formato legado e
-// normalizam para a forma canônica string na fronteira.
-describe('SaveTokensRequestSchema (D6 transitório)', () => {
+// Fronteira estrita do plano 64-bit (Fase 7): o cliente é nosso e faz
+// deploy atômico — só envia a forma canônica string. O number legado de
+// bundle antigo é rejeitado aqui; nada de `string | number` no contrato.
+describe('SaveTokensRequestSchema (fronteira estrita, Fase 7)', () => {
   const basePayload = {
     refreshToken: 'refresh',
     accessToken: 'access',
     expiresAt: 9999999999,
   };
 
-  it('aceita athleteId number legado e normaliza para string', () => {
-    const parsed = SaveTokensRequestSchema.parse({
-      ...basePayload,
-      athleteId: 123,
-    });
-    expect(parsed.athleteId).toBe('123');
+  it('rejeita athleteId number legado (fronteira estrita desde a Fase 7)', () => {
+    expect(() =>
+      SaveTokensRequestSchema.parse({
+        ...basePayload,
+        athleteId: 123,
+      }),
+    ).toThrow();
   });
 
   it('aceita athleteId string numérica (forma canônica D1)', () => {

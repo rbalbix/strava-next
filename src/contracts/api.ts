@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ActivityStats, DetailedAthlete } from 'strava';
-import type { StravaIdInput } from '../services/strava-ids';
+import type { StravaId } from '../services/strava-ids';
 import type { GearStats } from '../services/gear';
 
 export type EquipmentThresholds = Record<
@@ -23,12 +23,11 @@ const SuccessResponseSchema = z
 
 const SaveTokensRequestSchema = z
   .object({
-    // D6 transicional: aceita o number legado do cliente OAuth e a forma
-    // canônica string (D1) — normaliza para string já na fronteira, então o
-    // resto do caminho (Redis/auth) só vê `StravaId`.
-    athleteId: z
-      .union([z.number().int().positive(), z.string().regex(/^\d+$/)])
-      .transform(String),
+    // Fronteira estrita (Fase 7): o cliente é nosso e faz deploy atômico —
+    // o fluxo de login manda a forma canônica string (`stravaIdOf`, Fase 3).
+    // O number legado de bundle antigo é rejeitado aqui; o resto do caminho
+    // (Redis/auth) só vê `StravaId`.
+    athleteId: z.string().regex(/^\d+$/),
     refreshToken: z.string().min(1),
     accessToken: z.string().min(1),
     expiresAt: z.number().int().positive(),
@@ -96,10 +95,10 @@ type EquipmentThresholdsResponse = {
 // D14: um código não reconhecido numa observação privada, já com o nome do
 // gear anexado no servidor (só existe gear conhecido aqui).
 type UnrecognizedCode = {
-  // Transitório (D6): o produtor ainda grava o number legado; a forma
-  // canônica string chega com a Fase 3 (id_str na ingestão). Consumidores
-  // devem comparar com `sameStravaId`, nunca com `===`.
-  activityId: StravaIdInput;
+  // Fase 7 (plano 64-bit): string canônica de ponta a ponta — o backfill
+  // converteu o relatório legado e o produtor grava `activity.id` já em
+  // `StravaId`. Consumidores seguem usando `sameStravaId` por defesa.
+  activityId: StravaId;
   gearName: string;
   startDate: string;
   word: string;
@@ -116,7 +115,7 @@ type DashboardAthlete = Omit<
   // Fase 5 (plano 64-bit): o id sai da sessão como string canônica exata.
   // `DetailedAthlete.id` (number do JSON) estaria arredondado > 2^53 — o
   // produtor grava `athleteId` da sessão, nunca o number do REST.
-  id: StravaIdInput;
+  id: StravaId;
 };
 
 type DashboardResponse = {

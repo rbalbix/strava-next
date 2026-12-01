@@ -84,7 +84,7 @@ describe('strava-auth service', () => {
       redisGet,
     });
 
-    const result = await getAthleteAccessToken(123);
+    const result = await getAthleteAccessToken('123');
 
     expect(result).toEqual({
       accessToken: 'access',
@@ -128,7 +128,7 @@ describe('strava-auth service', () => {
         oauthPost,
       });
 
-    const result = await getAthleteAccessToken(123);
+    const result = await getAthleteAccessToken('123');
 
     expect(result).toEqual({
       accessToken: 'access-new',
@@ -176,7 +176,7 @@ describe('strava-auth service', () => {
       oauthPost,
     });
 
-    const result = await getAthleteAccessToken(123);
+    const result = await getAthleteAccessToken('123');
     expect(result).toEqual({
       accessToken: 'access-new',
       refreshToken: 'refresh-new',
@@ -220,7 +220,7 @@ describe('strava-auth service', () => {
       redisSet,
     });
 
-    const result = await getAthleteAccessToken(123);
+    const result = await getAthleteAccessToken('123');
 
     expect(result).toEqual({
       accessToken: 'access-shared',
@@ -238,16 +238,16 @@ describe('strava-auth service', () => {
 
     // Sem sessão é 401, não 500. Para isso ser possível, o erro precisa
     // sobreviver ao catch interno sem ser embrulhado num Error genérico.
-    await expect(mod.getAthleteAccessToken(123)).rejects.toThrow(
+    await expect(mod.getAthleteAccessToken('123')).rejects.toThrow(
       mod.StravaSessionNotFoundError,
     );
-    await expect(mod.getAthleteAccessToken(123)).rejects.toMatchObject({
+    await expect(mod.getAthleteAccessToken('123')).rejects.toMatchObject({
       name: 'StravaSessionNotFoundError',
-      athleteId: 123,
+      athleteId: '123',
     });
     expect(
       mod.isStravaSessionNotFoundError(
-        new mod.StravaSessionNotFoundError(123),
+        new mod.StravaSessionNotFoundError('123'),
       ),
     ).toBe(true);
     expect(mod.isStravaSessionNotFoundError(new Error('qualquer'))).toBe(false);
@@ -259,7 +259,7 @@ describe('strava-auth service', () => {
     const invalidJson = await loadStravaAuthModule({
       redisGet: vi.fn().mockResolvedValue('{invalid-json'),
     });
-    await expect(invalidJson.getAthleteAccessToken(123)).rejects.toThrow(
+    await expect(invalidJson.getAthleteAccessToken('123')).rejects.toThrow(
       invalidJson.StravaSessionNotFoundError,
     );
 
@@ -272,7 +272,7 @@ describe('strava-auth service', () => {
         }),
       ),
     });
-    await expect(invalidShape.getAthleteAccessToken(123)).rejects.toThrow(
+    await expect(invalidShape.getAthleteAccessToken('123')).rejects.toThrow(
       invalidShape.StravaSessionNotFoundError,
     );
   });
@@ -297,7 +297,7 @@ describe('strava-auth service', () => {
         })),
     });
 
-    const error = await mod.getAthleteAccessToken(123).catch((e) => e);
+    const error = await mod.getAthleteAccessToken('123').catch((e) => e);
 
     expect(error).toBeInstanceOf(Error);
     expect(mod.isStravaSessionNotFoundError(error)).toBe(false);
@@ -316,7 +316,7 @@ describe('strava-auth service', () => {
       ),
     });
 
-    const result = await getAthleteAccessToken(123);
+    const result = await getAthleteAccessToken('123');
     expect(result?.accessToken).toBe('access');
   });
 
@@ -331,7 +331,7 @@ describe('strava-auth service', () => {
         isAxiosError: () => true,
       });
 
-    await expect(refreshStravaToken('refresh-token', 123)).rejects.toThrow(
+    await expect(refreshStravaToken('refresh-token', '123')).rejects.toThrow(
       'não-retentável',
     );
     expect(tokenRefreshFailureInc).not.toHaveBeenCalled();
@@ -360,7 +360,7 @@ describe('strava-auth service', () => {
         isAxiosError: () => true,
       });
 
-    const result = await refreshStravaToken('refresh-token', 123);
+    const result = await refreshStravaToken('refresh-token', '123');
 
     expect(result).toEqual({ access_token: 'a2', refresh_token: 'r2', expires_at: 1000 });
     expect(tokenRefreshAttemptsInc).toHaveBeenCalledTimes(3);
@@ -381,7 +381,7 @@ describe('strava-auth service', () => {
     const { refreshStravaToken, tokenRefreshAttemptsInc, tokenRefreshFailureInc } =
       await loadStravaAuthModule({ oauthPost });
 
-    await expect(refreshStravaToken('refresh-token', 321)).rejects.toThrow(
+    await expect(refreshStravaToken('refresh-token', '321')).rejects.toThrow(
       'Refresh token failed: 500 ERR',
     );
     expect(tokenRefreshAttemptsInc).toHaveBeenCalledTimes(3);
@@ -404,7 +404,7 @@ describe('strava-auth service', () => {
     });
 
     await expect(
-      saveStravaAuth(10, 'refresh', 'expected-access', 123, {}),
+      saveStravaAuth('10', 'refresh', 'expected-access', 123, {}),
     ).rejects.toThrow('Health check failed');
   });
 
@@ -458,7 +458,7 @@ describe('strava-auth service', () => {
       oauthPost,
     });
 
-    const result = await getAthleteAccessToken(123);
+    const result = await getAthleteAccessToken('123');
     expect(result).toEqual({
       accessToken: 'access-fallback',
       refreshToken: 'refresh-fallback',
@@ -500,7 +500,7 @@ describe('strava-auth service', () => {
       isAxiosError: () => false,
     });
 
-    await expect(getAthleteAccessToken(123)).rejects.toThrow('fallback failed');
+    await expect(getAthleteAccessToken('123')).rejects.toThrow('fallback failed');
 
     nowSpy.mockRestore();
     setTimeoutSpy.mockRestore();
@@ -523,7 +523,7 @@ describe('strava-auth service', () => {
       isAxiosError: () => false,
     });
 
-    await expect(getAthleteAccessToken(123)).rejects.toThrow('refresh exploded');
+    await expect(getAthleteAccessToken('123')).rejects.toThrow('refresh exploded');
     expect(redis.del).toHaveBeenCalledTimes(1);
   });
 
@@ -540,7 +540,7 @@ describe('strava-auth service', () => {
     const { refreshStravaToken, tokenRefreshAttemptsInc, tokenRefreshFailureInc } =
       await loadStravaAuthModule({ oauthPost, isAxiosError: () => false });
 
-    await expect(refreshStravaToken('refresh-token', 999)).rejects.toThrow('network down');
+    await expect(refreshStravaToken('refresh-token', '999')).rejects.toThrow('network down');
     expect(tokenRefreshAttemptsInc).toHaveBeenCalledTimes(3);
     expect(tokenRefreshFailureInc).toHaveBeenCalledTimes(1);
 
@@ -556,7 +556,7 @@ describe('strava-auth service', () => {
         oauthPost,
       });
 
-    const result = await refreshStravaToken('r0', 1);
+    const result = await refreshStravaToken('r0', '1');
     expect(result).toEqual({ access_token: 'a', refresh_token: 'r', expires_at: 999 });
     expect(tokenRefreshAttemptsInc).toHaveBeenCalledTimes(1);
     expect(tokenRefreshSuccessInc).toHaveBeenCalledTimes(1);
@@ -577,7 +577,7 @@ describe('strava-auth service', () => {
       }),
     });
 
-    await expect(refreshStravaToken('r0', 1)).resolves.toEqual({
+    await expect(refreshStravaToken('r0', '1')).resolves.toEqual({
       access_token: 'a',
       refresh_token: 'r',
       expires_at: 123,
@@ -601,7 +601,7 @@ describe('strava-auth service', () => {
       }),
     });
 
-    await expect(refreshStravaToken('r0', 1)).rejects.toThrow('network down');
+    await expect(refreshStravaToken('r0', '1')).rejects.toThrow('network down');
     setTimeoutSpy.mockRestore();
   });
 });
