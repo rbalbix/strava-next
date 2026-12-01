@@ -299,6 +299,41 @@ const DASHBOARD = {
   unrecognizedCodes: [],
 };
 
+// Médias de uso — mesmas bicicletas do dashboard. A última linha de cada
+// bicicleta fica com as médias em branco (só uma manutenção registrada),
+// que é a regra descrita na página "Como Funciona".
+const average = (equipmentId, averageKm, averageHours, lastRecordDate) => ({
+  equipmentId,
+  averageKm,
+  averageHours,
+  lastRecordDate,
+});
+
+const USAGE_AVERAGES = {
+  bikes: [
+    {
+      gearId: 'g1001',
+      gearName: 'Chisel 22',
+      equipments: [
+        average('lub', 54.2, 13.55, '2026-11-14T09:00:00.000Z'),
+        average('clean', 118.7, 29.4, '2026-11-05T09:00:00.000Z'),
+        average('chain', 296.8, 73.4, '2026-10-18T09:00:00.000Z'),
+        average('tires', 412.5, 100.2, '2026-05-20T09:00:00.000Z'),
+        average('headset', null, null, '2025-08-09T09:00:00.000Z'),
+      ],
+    },
+    {
+      gearId: 'g1002',
+      gearName: 'SuperSix Evo',
+      equipments: [
+        average('lub', 68.9, 17.2, '2026-11-11T09:00:00.000Z'),
+        average('brakes', 342.1, 96.3, '2026-09-08T09:00:00.000Z'),
+        average('chain', 301.2, 74.8, '2026-03-27T09:00:00.000Z'),
+      ],
+    },
+  ],
+};
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -348,6 +383,14 @@ async function createCaptureContext(browser, options) {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(DASHBOARD),
+    }),
+  );
+
+  await context.route('**/api/app/equipment-usage-averages', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(USAGE_AVERAGES),
     }),
   );
 
@@ -537,6 +580,23 @@ async function captureSiteImages(browser) {
   await page.waitForTimeout(300);
   await screenshot(path.join(OUT_SITE, 'component-list.png'), (p) =>
     components.screenshot({ path: p }),
+  );
+  await closeWithEscape(page, components);
+
+  // 7. Modal "Médias de uso" (seção "Médias de uso" da página).
+  await page.waitForTimeout(300);
+  await openSidebar(page);
+  await page.getByRole('button', { name: 'Médias de uso' }).click();
+  const usage = modal(page, 'modal-title-usage-averages');
+  await usage.waitFor({ state: 'visible', timeout: 10000 });
+  // Espera o SWR trocar "Carregando médias de uso…" pela lista de bicicletas.
+  const firstBike = usage.getByRole('button', { name: 'Chisel 22' });
+  await firstBike.waitFor({ state: 'visible', timeout: 10000 });
+  await firstBike.click();
+  await usage.locator('table').first().waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForTimeout(300);
+  await screenshot(path.join(OUT_SITE, 'usage-averages.png'), (p) =>
+    usage.screenshot({ path: p }),
   );
 
   await context.close();
