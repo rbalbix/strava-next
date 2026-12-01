@@ -105,7 +105,7 @@ export default function EquipmentUsageAveragesModal() {
                         <table className={styles.table}>
                           <thead>
                             <tr>
-                              <th scope='col'>Componente ou serviço</th>
+                              <th scope='col'>Componente</th>
                               <th scope='col'>Média (km)</th>
                               <th scope='col'>Média (h)</th>
                             </tr>
