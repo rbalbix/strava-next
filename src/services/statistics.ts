@@ -32,6 +32,7 @@ import {
   recordRefreshAttempt,
   saveUnrecognizedCodes,
 } from './unrecognized-codes';
+import { rebuildEquipmentUsageAverages } from './equipment-usage-averages';
 
 // D14.1 — intervalo mínimo entre tentativas de auto-refresh do relatório
 // (10 min): por atleta com banner ativo, ~1 chamada Strava a cada 10 min
@@ -849,6 +850,13 @@ export async function processStatistics(
     log.info(
       { athleteId, statsCount: updatedStatistics.length },
       `Estatística processada para ${athleteId}`,
+    );
+    await rebuildEquipmentUsageAverages(
+      athleteId,
+      (Array.isArray(athlete?.bikes) ? athlete.bikes : []).map((bike) => ({
+        id: bike.id,
+        name: bike.name,
+      })),
     );
     // D14: relatório de códigos não reconhecidos — best-effort depois do
     // save das estatísticas; falha aqui não derruba o retorno.

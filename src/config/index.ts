@@ -34,6 +34,8 @@ export const REDIS_KEYS = {
   auth: (athleteId: StravaId) => `strava:auth:${athleteId}`,
   activities: (athleteId: StravaId) => `strava:activities:${athleteId}`,
   statistics: (athleteId: StravaId) => `strava:statistics:${athleteId}`,
+  equipmentUsageAverages: (athleteId: StravaId) =>
+    `strava:equipment-usage-averages:${athleteId}`,
   equipmentThresholds: (athleteId: StravaId) =>
     `strava:equipment-thresholds:${athleteId}`,
   // D14: relatório de códigos não reconhecidos nas observações privadas.

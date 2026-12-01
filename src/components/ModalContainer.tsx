@@ -8,6 +8,7 @@ import CardDetailModal from './CardDetailModal';
 import ComponentInfo from './ComponentInfo';
 import InitialInfoModal from './InitialInfoModal';
 import ThresholdAlertModal from './ThresholdAlertModal';
+import EquipmentUsageAveragesModal from './EquipmentUsageAveragesModal';
 
 /* P4: switch de string puro no módulo — o useMemo custava mais que o
    valor memoizado (derivado de uma string). */
@@ -23,6 +24,8 @@ function resolveModalLabelId(activeModal: string | null): string {
       return 'modal-title-card-detail';
     case 'threshold-alert':
       return 'modal-title-threshold-alert';
+    case 'usage-averages':
+      return 'modal-title-usage-averages';
     default:
       return 'modal-title';
   }
@@ -38,6 +41,8 @@ function resolveModalDescriptionId(
       return 'modal-desc-info';
     case 'threshold-alert':
       return 'modal-desc-threshold-alert';
+    case 'usage-averages':
+      return 'modal-desc-usage-averages';
     default:
       return undefined;
   }
@@ -188,6 +193,9 @@ export default function ModalContainer() {
     case 'stats':
       modalContent = <AthleteStats />;
       break;
+    case 'usage-averages':
+      modalContent = <EquipmentUsageAveragesModal />;
+      break;
     case 'equipments':
       modalContent = <ComponentInfo />;
       break;
@@ -242,7 +250,9 @@ export default function ModalContainer() {
   return (
     <div className={styles.modalOverlay} onClick={closeModal}>
       <div
-        className={`${styles.modalContent} glass-effect`}
+        className={`${styles.modalContent} glass-effect ${
+          activeModal === 'usage-averages' ? styles.modalContentWide : ''
+        }`}
         onClick={(e) => e.stopPropagation()}
         role='dialog'
         aria-modal='true'

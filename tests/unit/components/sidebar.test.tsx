@@ -123,6 +123,12 @@ describe('Sidebar component', () => {
     act(() => components.click());
     expect(openModal).toHaveBeenCalledWith('equipments');
 
+    const averages = Array.from(container.querySelectorAll('button')).find((n) =>
+      n.textContent?.includes('Médias de uso'),
+    ) as HTMLButtonElement;
+    act(() => averages.click());
+    expect(openModal).toHaveBeenCalledWith('usage-averages');
+
     act(() => root.unmount());
   });
 

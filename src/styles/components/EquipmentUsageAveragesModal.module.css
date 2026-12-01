@@ -1,0 +1,277 @@
+.container {
+  position: relative;
+  min-width: 0;
+  padding: 1.25rem;
+  color: var(--gl-text-primary);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 3rem;
+  padding-right: 2rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.titleIcon {
+  flex: 0 0 auto;
+  color: var(--gl-brand-primary);
+  font-size: 1.3rem;
+}
+
+.description {
+  max-width: 68ch;
+  margin: 0.6rem 0 0;
+  color: var(--gl-text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.closeButton {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 50%;
+  background: var(--gl-surface-secondary);
+  color: var(--gl-text-primary);
+  cursor: pointer;
+  font-size: 1.4rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.closeButton:hover,
+.retryButton:hover {
+  background: var(--gl-surface-primary);
+}
+
+.closeButton:focus-visible,
+.retryButton:focus-visible,
+.expandButton:focus-visible {
+  outline: 3px solid var(--gl-brand-primary);
+  outline-offset: 3px;
+}
+
+.content {
+  margin-top: 1.25rem;
+}
+
+.status,
+.emptyBike {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 0.75rem;
+  color: var(--gl-text-secondary);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.error {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 1rem;
+  border: 1px solid var(--gl-status-overdue);
+  border-radius: 0.75rem;
+  text-align: center;
+}
+
+.error p {
+  margin: 0;
+}
+
+.retryButton {
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 0.6rem;
+  background: var(--gl-surface-secondary);
+  color: var(--gl-text-primary);
+  cursor: pointer;
+  font: inherit;
+  touch-action: manipulation;
+}
+
+.bikeList {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0 0.25rem 0 0;
+  list-style: none;
+}
+
+.bikeCard {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 0.8rem;
+  background: var(--gl-surface-card);
+}
+
+.bikeHeading {
+  margin: 0;
+}
+
+.expandButton {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--gl-text-primary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.expandButton span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.expandButton:hover {
+  background: var(--gl-surface-secondary);
+}
+
+.expandButton svg {
+  flex: 0 0 auto;
+  font-size: 1.4rem;
+}
+
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border-top: 1px solid var(--gl-border-subtle);
+  overscroll-behavior-x: contain;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.table th,
+.table td {
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid var(--gl-border-subtle);
+  text-align: left;
+}
+
+.table thead th {
+  color: var(--gl-text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody th {
+  font-weight: 550;
+}
+
+.table td:not(:first-child),
+.table thead th:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.emptyBike {
+  border: 0;
+  border-radius: 0;
+  padding: 1rem;
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 1rem;
+  }
+
+  .header {
+    gap: 2rem;
+  }
+
+  .title {
+    font-size: 1.3rem;
+  }
+
+  .description {
+    font-size: 0.9rem;
+  }
+
+  .table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    font-size: 0.75rem;
+  }
+
+  .table th,
+  .table td {
+    padding: 0.55rem 0.2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .table thead th {
+    font-size: 0.68rem;
+    white-space: normal;
+  }
+
+  .table th:nth-child(1) {
+    width: 29%;
+  }
+
+  .table th:nth-child(2) {
+    width: 23%;
+  }
+
+  .table th:nth-child(3) {
+    width: 20%;
+  }
+
+  .table th:nth-child(4) {
+    width: 28%;
+  }
+
+  .table td:not(:first-child) {
+    white-space: normal;
+  }
+
+  .table tbody td:nth-child(4) {
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+}

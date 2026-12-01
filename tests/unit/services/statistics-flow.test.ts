@@ -9,6 +9,7 @@ type LoadOptions = {
   saveRemoteImpl?: ReturnType<typeof vi.fn>;
   saveUnrecognizedCodesImpl?: ReturnType<typeof vi.fn>;
   getUnrecognizedCodesImpl?: ReturnType<typeof vi.fn>;
+  rebuildEquipmentUsageAveragesImpl?: ReturnType<typeof vi.fn>;
   // D14.1: auto-refresh do relatório
   fetchStravaActivityImpl?: ReturnType<typeof vi.fn>;
   processActivityImpl?: ReturnType<typeof vi.fn>;
@@ -62,6 +63,9 @@ async function loadStatisticsModule(options: LoadOptions = {}) {
     options.saveUnrecognizedCodesImpl ?? vi.fn().mockResolvedValue(undefined);
   const getUnrecognizedCodes =
     options.getUnrecognizedCodesImpl ?? vi.fn().mockResolvedValue(null);
+  const rebuildEquipmentUsageAverages =
+    options.rebuildEquipmentUsageAveragesImpl ??
+    vi.fn().mockResolvedValue(null);
   // D14.1: auto-refresh do relatório — defaults sem relatório/fetch para os
   // testes existentes seguirem sem tocar nas cadeias `Once` do redis.
   const fetchStravaActivity = options.fetchStravaActivityImpl ?? vi.fn();
@@ -131,6 +135,9 @@ async function loadStatisticsModule(options: LoadOptions = {}) {
     getStoredUnrecognizedCodes,
     recordRefreshAttempt,
   }));
+  vi.doMock('../../../src/services/equipment-usage-averages', () => ({
+    rebuildEquipmentUsageAverages,
+  }));
   vi.doMock('../../../src/services/logger', () => ({
     getLogger: () => logger,
   }));
@@ -146,6 +153,7 @@ async function loadStatisticsModule(options: LoadOptions = {}) {
     processActivities,
     saveRemote,
     saveUnrecognizedCodes,
+    rebuildEquipmentUsageAverages,
     getUnrecognizedCodes,
     fetchStravaActivity,
     processActivity,
@@ -631,7 +639,12 @@ describe('statistics flow service', () => {
   });
 
   it('processStatistics does not recreate the statistics key after the delete (LGPD)', async () => {
-    const { processStatistics, saveRemote, getAthlete } =
+    const {
+      processStatistics,
+      saveRemote,
+      getAthlete,
+      rebuildEquipmentUsageAverages,
+    } =
       await loadStatisticsModule({
         athleteStillExistsImpl: async () => false,
       });
@@ -641,6 +654,7 @@ describe('statistics flow service', () => {
     expect(result).toEqual([]);
     expect(saveRemote).not.toHaveBeenCalled();
     expect(getAthlete).not.toHaveBeenCalled();
+    expect(rebuildEquipmentUsageAverages).not.toHaveBeenCalled();
   });
 
   it('backfill of unrecognized codes is skipped for a deleted athlete (LGPD)', async () => {
@@ -811,6 +825,38 @@ describe('statistics flow service', () => {
     expect(result).toHaveLength(1);
     expect(saveUnrecognizedCodes).toHaveBeenCalledWith('123', []);
     expect(getGears).toHaveBeenCalled();
+  });
+
+  it('rebuilds and saves usage averages from bikes after persisting statistics', async () => {
+    const steps: string[] = [];
+    const saveRemoteImpl = vi.fn(async () => {
+      steps.push('statistics');
+      return { success: true };
+    });
+    const rebuildEquipmentUsageAveragesImpl = vi.fn(async () => {
+      steps.push('usage-averages');
+      return null;
+    });
+    const { processStatistics } = await loadStatisticsModule({
+      getAthleteImpl: vi.fn().mockResolvedValue({
+        id: '123',
+        bikes: [{ id: 'bike-1', name: 'Bike One' }],
+        shoes: [{ id: 'shoe-1', name: 'Shoe One' }],
+      }),
+      getGearsImpl: vi.fn().mockReturnValue([
+        { id: 'bike-1', name: 'Bike One' },
+        { id: 'shoe-1', name: 'Shoe One' },
+      ]),
+      saveRemoteImpl,
+      rebuildEquipmentUsageAveragesImpl,
+    });
+
+    await processStatistics({} as any, '123', [plainActivity] as any);
+
+    expect(rebuildEquipmentUsageAveragesImpl).toHaveBeenCalledWith('123', [
+      { id: 'bike-1', name: 'Bike One' },
+    ]);
+    expect(steps).toEqual(['statistics', 'usage-averages']);
   });
 
   it('processStatistics keeps stats when the report save fails', async () => {

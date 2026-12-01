@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef } from 'react';
 
-import { FaMedapps } from 'react-icons/fa';
+import { FaChartLine, FaMedapps } from 'react-icons/fa';
 
 import { GoGraph } from 'react-icons/go';
 import { TbBrandStrava } from 'react-icons/tb';
@@ -261,6 +261,24 @@ export default function Sidebar({ active, isOpen }: SidebarProps) {
                   }}
                 >
                   Estatísticas
+                </button>
+              </div>
+
+              <div className={styles.sidebarItemContainer}>
+                <FaChartLine
+                  className={styles.sidebarItemIcon}
+                  aria-hidden='true'
+                  focusable='false'
+                />
+                <button
+                  type='button'
+                  className={`${styles.linkText} ${styles.sidebarAction}`}
+                  onClick={() => {
+                    openModal('usage-averages');
+                    closeSidebar();
+                  }}
+                >
+                  Médias de uso
                 </button>
               </div>
 

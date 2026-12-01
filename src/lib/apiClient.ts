@@ -1,5 +1,6 @@
 import type {
   DashboardResponse,
+  EquipmentUsageAveragesResponse,
   EquipmentThresholds,
   EquipmentThresholdsRequest,
   EquipmentThresholdsResponse,
@@ -71,6 +72,10 @@ const apiClient = {
     requestJson<EquipmentThresholdsResponse>(
       '/api/app/equipment-thresholds',
     ).then((response) => response.equipmentThresholds),
+  getEquipmentUsageAverages: (): Promise<EquipmentUsageAveragesResponse> =>
+    requestJson<EquipmentUsageAveragesResponse>(
+      '/api/app/equipment-usage-averages',
+    ),
   saveEquipmentThreshold: (
     payload: EquipmentThresholdsRequest,
   ): Promise<EquipmentThresholds> =>

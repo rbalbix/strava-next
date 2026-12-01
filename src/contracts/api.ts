@@ -8,6 +8,19 @@ export type EquipmentThresholds = Record<
   Record<string, ThresholdEntry>
 >;
 
+export type EquipmentUsageAveragesResponse = {
+  bikes: Array<{
+    gearId: string;
+    gearName: string;
+    equipments: Array<{
+      equipmentId: string;
+      averageKm: number | null;
+      averageHours: number | null;
+      lastRecordDate: string;
+    }>;
+  }>;
+};
+
 const ApiErrorResponseSchema = z
   .object({
     error: z.string(),
