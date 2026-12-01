@@ -233,6 +233,45 @@
   }
 
   .table {
-    min-width: 30rem;
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    font-size: 0.75rem;
+  }
+
+  .table th,
+  .table td {
+    padding: 0.55rem 0.2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .table thead th {
+    font-size: 0.68rem;
+    white-space: normal;
+  }
+
+  .table th:nth-child(1) {
+    width: 29%;
+  }
+
+  .table th:nth-child(2) {
+    width: 23%;
+  }
+
+  .table th:nth-child(3) {
+    width: 20%;
+  }
+
+  .table th:nth-child(4) {
+    width: 28%;
+  }
+
+  .table td:not(:first-child) {
+    white-space: normal;
+  }
+
+  .table tbody td:nth-child(4) {
+    font-size: 0.68rem;
+    white-space: nowrap;
   }
 }
