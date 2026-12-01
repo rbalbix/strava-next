@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react';
 import useSWR from 'swr';
+import { FaChartLine } from 'react-icons/fa';
 import { MdClose, MdExpandLess, MdExpandMore } from 'react-icons/md';
 import type { EquipmentUsageAveragesResponse } from '../contracts/api';
 import { apiClient } from '../lib/apiClient';
@@ -32,9 +33,16 @@ export default function EquipmentUsageAveragesModal() {
     <section className={styles.container}>
       <header className={styles.header}>
         <div>
-          <h2 id='modal-title-usage-averages' className={styles.title}>
-            Médias de uso
-          </h2>
+          <div className={styles.titleRow}>
+            <FaChartLine
+              className={styles.titleIcon}
+              aria-hidden='true'
+              focusable='false'
+            />
+            <h2 id='modal-title-usage-averages' className={styles.title}>
+              Médias de uso
+            </h2>
+          </div>
           <p id='modal-desc-usage-averages' className={styles.description}>
             As médias são calculadas com os valores de km e horas acumulados
             para o equipamento. As médias dos equipamentos que possuem apenas
