@@ -1,5 +1,5 @@
 ---
-status: pending
+status: completed
 title: Expor médias por endpoint autenticado
 type: backend
 complexity: medium
@@ -32,10 +32,10 @@ Criar um endpoint autenticado para entregar ao modal as médias do atleta da ses
 </requirements>
 
 ## Subtasks
-- [ ] 4.1 Criar a rota GET autenticada seguindo os endpoints existentes.
-- [ ] 4.2 Montar a resposta pública com médias em km e horas e valores indisponíveis representados de forma segura.
-- [ ] 4.3 Detectar resumo ausente ou desatualizado e reconstruir antes de responder.
-- [ ] 4.4 Testar autenticação, métodos, reconstrução, isolamento por atleta e falhas.
+- [x] 4.1 Criar a rota GET autenticada seguindo os endpoints existentes.
+- [x] 4.2 Montar a resposta pública com médias em km e horas e valores indisponíveis representados de forma segura.
+- [x] 4.3 Detectar resumo ausente ou desatualizado e reconstruir antes de responder.
+- [x] 4.4 Testar autenticação, métodos, reconstrução, isolamento por atleta e falhas.
 
 ## Implementation Details
 
@@ -65,20 +65,20 @@ Consulte “Endpoint” e “Modelo armazenado” na TechSpec. Use o wrapper aut
 
 ## Tests
 - Unit tests:
-  - [ ] A conversão da resposta mantém unidades km e horas e representa médias indisponíveis sem números inventados.
-  - [ ] A resposta não inclui notas privadas, conteúdo de atividades ou campos internos do cache.
+  - [x] A conversão da resposta mantém unidades km e horas e representa médias indisponíveis sem números inventados.
+  - [x] A resposta não inclui notas privadas, conteúdo de atividades ou campos internos do cache.
 - Integration tests:
-  - [ ] Requisição sem sessão retorna `401`; método diferente de GET retorna `405`.
-  - [ ] A resposta usa a identidade string exata da sessão mesmo que a requisição inclua um ID de outro atleta.
-  - [ ] Um ID de sessão maior que `Number.MAX_SAFE_INTEGER` é preservado exatamente na chave Redis consultada.
-  - [ ] Cache ausente ou `lastUpdated` divergente provoca reconstrução antes da resposta.
-  - [ ] Cache atual é servido sem reconstruir todo o histórico.
-  - [ ] Falha Redis ou de reconstrução retorna `500` sem vazar detalhes internos.
+- [x] Requisição sem sessão retorna `401`; método diferente de GET retorna `405`.
+- [x] A resposta usa a identidade string exata da sessão mesmo que a requisição inclua um ID de outro atleta.
+- [x] Um ID de sessão maior que `Number.MAX_SAFE_INTEGER` é preservado exatamente na chave Redis consultada.
+- [x] Cache ausente ou `lastUpdated` divergente provoca reconstrução antes da resposta.
+- [x] Cache atual é servido sem reconstruir todo o histórico.
+- [x] Falha Redis ou de reconstrução retorna `500` sem vazar detalhes internos.
 - Test coverage target: >=80%
 - All tests must pass
 
 ## Success Criteria
-- All tests passing
-- Test coverage >=80%
-- Somente o atleta autenticado acessa seu resumo, e a interface recebe apenas os campos necessários.
-- Resumos ausentes ou antigos são reconstruídos antes de serem entregues.
+- [x] All tests passing
+- [x] Test coverage >=80%
+- [x] Somente o atleta autenticado acessa seu resumo, e a interface recebe apenas os campos necessários.
+- [x] Resumos ausentes ou antigos são reconstruídos antes de serem entregues.

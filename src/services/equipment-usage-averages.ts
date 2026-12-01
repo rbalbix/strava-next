@@ -1,4 +1,5 @@
 import { REDIS_KEYS } from '../config';
+import type { EquipmentUsageAveragesResponse } from '../contracts/api';
 import type { ActivityBase } from './activity';
 import { athleteStillExists } from './activity';
 import { getLogger } from './logger';
@@ -14,6 +15,29 @@ export type EquipmentUsageAveragesSnapshot = {
   lastUpdated: number;
   bikes: BikeUsageAverages[];
 };
+
+/** Converts stored metres/seconds into the minimal public km/hour response. */
+export function toEquipmentUsageAveragesResponse(
+  snapshot: EquipmentUsageAveragesSnapshot,
+): EquipmentUsageAveragesResponse {
+  return {
+    bikes: snapshot.bikes.map((bike) => ({
+      gearId: bike.gearId,
+      gearName: bike.gearName,
+      equipments: bike.equipments.map((equipment) => ({
+        equipmentId: equipment.equipmentId,
+        averageKm:
+          equipment.averageDistance === null
+            ? null
+            : equipment.averageDistance / 1000,
+        averageHours:
+          equipment.averageMovingTime === null
+            ? null
+            : equipment.averageMovingTime / 3600,
+      })),
+    })),
+  };
+}
 
 type StoredActivityHistory = {
   lastUpdated: number;

@@ -17,6 +17,7 @@ import {
   getFreshEquipmentUsageAverages,
   rebuildEquipmentUsageAverages,
   saveEquipmentUsageAverages,
+  toEquipmentUsageAveragesResponse,
 } from '../../../src/services/equipment-usage-averages';
 import type { EquipmentUsageAveragesSnapshot } from '../../../src/services/equipment-usage-averages';
 
@@ -91,6 +92,29 @@ describe('equipment usage averages persistence', () => {
       'strava:equipment-usage-averages:9007199254740993',
       snapshot,
     );
+  });
+
+  it('converts stored metres and seconds into km and hours, preserving blanks', () => {
+    expect(toEquipmentUsageAveragesResponse(snapshot)).toEqual({
+      bikes: [
+        {
+          gearId: 'bike-1',
+          gearName: 'Bike One',
+          equipments: [
+            {
+              equipmentId: 'chain',
+              averageKm: 20,
+              averageHours: 1000 / 3600,
+            },
+            {
+              equipmentId: 'lub',
+              averageKm: null,
+              averageHours: null,
+            },
+          ],
+        },
+      ],
+    });
   });
 
   it('propagates Redis read and write failures', async () => {
