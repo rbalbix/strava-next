@@ -4,7 +4,8 @@
   padding-bottom: 1rem;
   top: 4px;
   left: 20px;
-  max-width: 220px;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 40px));
   z-index: 1600;
   border-radius: 30px;
   opacity: 0;
@@ -116,6 +117,7 @@
   font-size: 1.4rem !important;
   color: var(--gl-text-primary);
   letter-spacing: 0.4px;
+  white-space: nowrap;
 }
 
 .linkText:focus {
