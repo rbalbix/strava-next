@@ -27,6 +27,16 @@ export default function FaqPage() {
           eventos do webhook do Strava.
         </p>
 
+        <h2>Como removo uma bike da lista de equipamentos?</h2>
+        <p>
+          O GearLife lista os equipamentos ativos do Strava e não tem um botão
+          para ocultar uma bike. Quando não quiser que ela apareça, aposente-a
+          na lista de Equipamentos do Strava: no site, abra{' '}
+          <strong>Configurações → Meu equipamento</strong>, passe o mouse sobre
+          a bike e escolha <strong>Aposentar</strong>. Na próxima atualização
+          do painel, o cartão some do GearLife.
+        </p>
+
         <h2>Como desconecto minha conta?</h2>
         <p>
           Revogando o acesso ao GearLife no painel de aplicações conectadas do

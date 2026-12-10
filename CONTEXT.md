@@ -54,6 +54,14 @@ Cada equipamento tem:
 A bicicleta em si, do ponto de vista da API do Strava. Cada atleta pode ter múltiplas gears.
 Cada `Gear` tem um `gearId` e um `distance` total (km rodados).
 
+**Ocultar uma bike:** não existe ocultação dentro do GearLife — a orientação
+ao usuário é **aposentar a bike na lista de Equipamentos do Strava**
+(Configurações → Meu equipamento → Aposentar). O Strava deixa de retornar
+equipamentos aposentados pela API, então `getGears` (`src/services/gear.ts`,
+que lê `athlete.bikes` + `athlete.shoes`) deixa de incluí-la; o cache baseline
+do atleta tem TTL de 60s. Documentado no README (seção "Removendo uma bike da
+lista"), em `/como-funciona` e no FAQ.
+
 **Relacionamento:**
 
 - Uma `Activity` pertence a exatamente um `Gear`

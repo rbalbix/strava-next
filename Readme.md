@@ -358,6 +358,20 @@ bicicleta não tiver registros, o card informa essa condição.
 
 As médias são calculadas com os valores de km e horas acumulados para o equipamento. As médias dos equipamentos que possuem apenas uma manutenção ficarão em branco.
 
+## 🚲 Removendo uma bike da lista
+
+O painel lista os equipamentos **ativos** retornados pela API do Strava — o
+GearLife não oferece um botão para ocultar uma bike. Quando você não quiser
+que uma bike apareça na lista, aposente-a na lista de Equipamentos do Strava:
+no site, abra **Configurações → Meu equipamento**, passe o mouse sobre a bike
+e escolha **Aposentar**.
+
+Equipamentos aposentados deixam de ser retornados pela API do Strava. Na
+próxima atualização do painel (cache de até 60 segundos), o cartão some do
+GearLife — junto com os alertas de limite e as médias de uso daquela bike.
+O histórico das atividades é preservado no Strava e a bike pode ser
+reativada nas mesmas configurações.
+
 ## 📱 PWA e Aplicativo Nativo com Capacitor
 
 O projeto já inclui a base para instalação como PWA e empacotamento com
