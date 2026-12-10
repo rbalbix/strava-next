@@ -92,6 +92,13 @@ export default function HowItWorksContent({
           corrente.
         </li>
       </ul>
+      <div>
+        Se você não quiser que uma bike apareça nesta lista, aposente-a na
+        lista de Equipamentos do Strava: no site, abra{' '}
+        <strong>Configurações → Meu equipamento</strong>, passe o mouse sobre a
+        bike e escolha <strong>Aposentar</strong>. Na próxima atualização do
+        painel, o cartão some do GearLife.
+      </div>
       <hr className={styles.divider} style={{ margin: 'auto' }} />
       <h2>Passo 3: Detalhes de um Equipamento</h2>
       <div>

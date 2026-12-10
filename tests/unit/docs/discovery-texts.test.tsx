@@ -33,6 +33,9 @@ function readmeLimitsSection(): string {
 const usageAveragesExplanation =
   'As médias são calculadas com os valores de km e horas acumulados para o equipamento. As médias dos equipamentos que possuem apenas uma manutenção ficarão em branco.';
 
+/** Orientação de como tirar uma bike da lista (README, Como Funciona e FAQ). */
+const retireBikeGuidance = 'aposente-a na lista de Equipamentos do Strava';
+
 function readmeUsageAveragesSection(): string {
   const readme = fs.readFileSync(path.join(process.cwd(), 'Readme.md'), 'utf8');
   const start = readme.indexOf('## 🚴 Médias de uso');
@@ -125,6 +128,18 @@ describe('textos de descoberta da unidade', () => {
     // O step é só o incremento das setas do campo; o salvamento não valida o
     // step, então a ajuda não pode prometer restrição que o código não impõe.
     expect(container.textContent).not.toContain('aceita múltiplos de 100');
+
+    act(() => root.unmount());
+  });
+
+  it('orienta aposentar a bike no Strava no README e em Como funciona', () => {
+    const { container, root } = renderIntoContainer(<HowItWorksContent />);
+    const readme = fs.readFileSync(path.join(process.cwd(), 'Readme.md'), 'utf8');
+
+    // Sem botão de ocultar no app: a remoção da lista é feita aposentando a
+    // bike no Strava (a API deixa de retorná-la e o cartão some do painel).
+    expect(container.textContent).toContain(retireBikeGuidance);
+    expect(readme).toContain(retireBikeGuidance);
 
     act(() => root.unmount());
   });

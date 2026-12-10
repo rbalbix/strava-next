@@ -39,6 +39,10 @@ describe('public pages', () => {
     // logout — a promessa foi removida e substituída pelo fluxo real.
     expect(container.textContent).not.toContain('Você pode sair da sessão');
     expect(container.textContent).toContain('aplicações conectadas do Strava');
+    // Remoção de bike da lista: a orientação é aposentar no Strava.
+    expect(container.textContent).toContain(
+      'aposente-a na lista de Equipamentos do Strava',
+    );
     act(() => root.unmount());
   });
 
